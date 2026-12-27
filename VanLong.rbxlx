@@ -1,155 +1,524 @@
-<roblox version="4"><External>null</External><External>nil</External><Item class="Workspace" referent="RBX0"><Properties><string name="Name">Workspace</string></Properties><Item class="SpawnLocation" referent="RBX4"><Properties><bool name="Anchored">true</bool><Vector3 name="size"><X>90</X><Y>1</Y><Z>90</Z></Vector3></Properties></Item></Item><Item class="StarterPlayer" referent="RBX1"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX2"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX3"><Properties><string name="Name">VanLong</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- VANLONG | LocalScript in StarterPlayerScripts
-local player = game:GetService("Players").LocalPlayer
-assert(player, "Run on the client")
-local gui = player:WaitForChild("PlayerGui")
-local input = game:GetService("UserInputService")
-local run = game:GetService("RunService")
-local light = game:GetService("Lighting")
-local old = gui:FindFirstChild("VanLongMenu")
-if old then old:Destroy() end
+<roblox version="4"><External>null</External><External>nil</External><Item class="Workspace" referent="RBX10"><Properties><string name="Name">Workspace</string></Properties><Item class="SpawnLocation" referent="RBX1"><Properties><string name="Name">Spawn</string><bool name="Anchored">true</bool><Vector3 name="size"><X>100</X><Y>1</Y><Z>100</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item><Item class="Model" referent="RBX4"><Properties><string name="Name">TrainingDummy</string><BinaryString name="Tags">RmFybWFibGVFbmVteQ==</BinaryString></Properties><Item class="Part" referent="RBX2"><Properties><string name="Name">HumanoidRootPart</string><bool name="Anchored">true</bool><Vector3 name="size"><X>3</X><Y>3</Y><Z>3</Z></Vector3><CoordinateFrame name="CFrame"><X>-12</X><Y>2</Y><Z>-18</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item><Item class="Humanoid" referent="RBX3"><Properties><string name="Name">Humanoid</string><bool name="RequiresNeck">false</bool></Properties></Item></Item><Item class="Model" referent="RBX7"><Properties><string name="Name">TrainingDummy</string><BinaryString name="Tags">RmFybWFibGVFbmVteQ==</BinaryString></Properties><Item class="Part" referent="RBX5"><Properties><string name="Name">HumanoidRootPart</string><bool name="Anchored">true</bool><Vector3 name="size"><X>3</X><Y>3</Y><Z>3</Z></Vector3><CoordinateFrame name="CFrame"><X>21</X><Y>2</Y><Z>-18</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item><Item class="Humanoid" referent="RBX6"><Properties><string name="Name">Humanoid</string><bool name="RequiresNeck">false</bool></Properties></Item></Item><Item class="Part" referent="RBX8"><Properties><string name="Name">Chest</string><BinaryString name="Tags">TG9vdENoZXN0</BinaryString><bool name="Anchored">true</bool><Vector3 name="size"><X>3</X><Y>3</Y><Z>3</Z></Vector3><CoordinateFrame name="CFrame"><X>16</X><Y>2</Y><Z>14</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item><Item class="Part" referent="RBX9"><Properties><string name="Name">Fruit</string><BinaryString name="Tags">RGV2aWxGcnVpdA==</BinaryString><bool name="Anchored">true</bool><Vector3 name="size"><X>3</X><Y>3</Y><Z>3</Z></Vector3><CoordinateFrame name="CFrame"><X>-19</X><Y>2</Y><Z>14</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item><Item class="StarterPlayer" referent="RBX13"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX12"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX11"><Properties><string name="Name">VanLong</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- 01_Config.luau
+local C={
+ Key=Enum.KeyCode.RightShift, Speed={4,80,24}, JumpPower={10,150,65}, JumpHeight={2,35,12},
+ Above=6, Stop=3, Rate=36, Interval=.25, Folder="Enemies", Loot={"LootChest","DevilFruit"},
+ Outline=Color3.fromRGB(255,165,92), Health=Color3.fromRGB(70,235,167),
+ Names=true, HP=true, Distance=true, Opposing=false,
+ Brightness=2.4, Ambient=Color3.fromRGB(150,150,165), Exposure=.2,
+ Decor="VLDecor", Batch=180
+}
+local function attackTarget(target)
+ return "Chưa nối đòn đánh • tự đánh"
+end
+local function collectLoot(item)
+ return "Hãy tương tác để nhặt"
+end
 
-local rgb, px = Color3.fromRGB, UDim2.fromOffset
-local ink, muted, base, card = rgb(239,245,255), rgb(163,179,202), rgb(16,21,35), rgb(32,41,61)
-local colors = {rgb(102,238,195),rgb(177,154,255),rgb(255,184,112)}
-local accent = colors[1]
-local links = {}
-local function listen(signal, fn)
-    table.insert(links, signal:Connect(fn))
+-- 02_Core.luau
+local players=game:GetService("Players")
+local me=players.LocalPlayer
+assert(me,"VANLONG requires a LocalScript")
+local gui=me:WaitForChild("PlayerGui")
+local tags=game:GetService("CollectionService")
+local lighting=game:GetService("Lighting")
+local input=game:GetService("UserInputService")
+local run=game:GetService("RunService")
+local tweens=game:GetService("TweenService")
+local old=gui:FindFirstChild("VanLongMenu")
+if old then
+ local stop=old:FindFirstChild("Shutdown")
+ if stop then stop:Fire() task.wait() end
+ old:Destroy()
 end
-local function make(class,parent,props)
-    local obj = Instance.new(class)
-    for key,value in pairs(props) do obj[key]=value end
-    obj.Parent=parent
-    return obj
+local function make(kind,parent,props)
+ local o=Instance.new(kind)
+ for k,v in pairs(props) do o[k]=v end
+ o.Parent=parent
+ return o
 end
-local function box(parent,x,y,w,h,color,kind)
-    local obj=make(kind or "Frame",parent,{
-        Size=px(w,h),Position=px(x,y),BorderSizePixel=0,
-        BackgroundColor3=color or base,BackgroundTransparency=color and 0 or 1
-    })
-    if color then make("UICorner",obj,{CornerRadius=UDim.new(0,12)}) end
-    return obj
+local root=make("ScreenGui",gui,{Name="VanLongMenu",ResetOnSpawn=false,DisplayOrder=22,ZIndexBehavior=Enum.ZIndexBehavior.Sibling})
+local shutdown=make("BindableEvent",root,{Name="Shutdown"})
+local connections,on,actions,buttons={},{Opposing=C.Opposing},{},{}
+local function bind(signal,f) table.insert(connections,signal:Connect(f)) end
+local function save(cache,obj,k,v)
+ local row=cache[obj] or {}
+ cache[obj]=row
+ if row[k]==nil then row[k]=obj[k] end
+ if obj[k]~=v then obj[k]=v end
 end
-local function label(parent,x,y,w,h,value,size,color,bg,fn)
-    local obj=box(parent,x,y,w,h,bg,fn and "TextButton" or "TextLabel")
-    obj.Text=value
-    obj.TextSize=size
-    obj.TextColor3=color
-    obj.Font=Enum.Font.GothamMedium
-    if fn then listen(obj.Activated,fn)
-    else obj.TextXAlignment=Enum.TextXAlignment.Left end
-    return obj
+local function restore(cache)
+ for obj,row in pairs(cache) do
+  for k,v in pairs(row) do obj[k]=v end
+ end
+ table.clear(cache)
 end
-local root=make("ScreenGui",gui,{Name="VanLongMenu",ResetOnSpawn=false,DisplayOrder=20})
+local function living(model)
+ local h=model and model:FindFirstChildOfClass("Humanoid")
+ return h and h.Health>0 and h or nil
+end
+local function anchor(o)
+ if not o then return nil end
+ if o:IsA("BasePart") then return o end
+ if o:IsA("Model") then return o:FindFirstChild("HumanoidRootPart") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart",true) end
+end
+local notify,refresh,set,status
+local char,hum,body
+local selected,chosen=nil,{}
+
+-- 03_Lighting.luau
+local low,bright={},{}
+local effects={}
+for name in string.gmatch("ParticleEmitter Trail Beam Smoke Fire Sparkles PointLight SpotLight SurfaceLight BloomEffect BlurEffect SunRaysEffect ColorCorrectionEffect DepthOfFieldEffect","%w+") do effects[name]=true end
+local function protected(o)
+ while o and o~=workspace and o~=lighting do
+  if o:IsA("Tool") or o:IsA("LayerCollector") or o:FindFirstChildOfClass("Humanoid") or tags:HasTag(o,"FarmableEnemy") then return true end
+  for _,tag in ipairs(C.Loot) do if tags:HasTag(o,tag) then return true end end
+  o=o.Parent
+ end
+ return false
+end
+local function reduce(o)
+ if not (o:IsDescendantOf(workspace) or o:IsDescendantOf(lighting)) then return end
+ if effects[o.ClassName] then
+  if not protected(o) then save(low,o,"Enabled",false) end
+ elseif (tags:HasTag(o,C.Decor) or (o.Parent and tags:HasTag(o.Parent,C.Decor))) and not protected(o) then
+  if o:IsA("BasePart") then
+   save(low,o,"Material",Enum.Material.SmoothPlastic)
+   save(low,o,"CastShadow",false)
+  elseif o:IsA("Decal") then save(low,o,"Transparency",1) end
+ end
+end
+local queue={}
+local function enqueue(o) if on.Lag then table.insert(queue,o) end end
+bind(workspace.DescendantAdded,enqueue)
+bind(lighting.DescendantAdded,enqueue)
+local function batch()
+ for i=1,math.min(#queue,C.Batch) do reduce(table.remove(queue)) end
+end
+actions.Lag=function(v)
+ if not v then table.clear(queue) restore(low) return end
+ save(low,lighting,"GlobalShadows",false)
+ save(low,lighting,"FogEnd",100000)
+ for _,container in ipairs({workspace,lighting}) do
+  for _,o in ipairs(container:GetDescendants()) do enqueue(o) end
+ end
+end
+actions.Bright=function(v)
+ if not v then restore(bright) return end
+ for k,value in pairs({Brightness=C.Brightness,Ambient=C.Ambient,OutdoorAmbient=C.Ambient,ExposureCompensation=C.Exposure}) do
+  save(bright,lighting,k,value)
+ end
+end
+
+-- 04_Character.luau
+local collisions,requests,walk,jump={},{},{},{}
+local values={Speed=C.Speed[3],JumpHeight=C.JumpHeight[3],JumpPower=C.JumpPower[3]}
+local function jumpKey() return hum and hum.UseJumpPower and "JumpPower" or "JumpHeight" end
+local warned=false
+actions.Speed=function(v)
+ warned=false
+ if not v then restore(walk) elseif hum then save(walk,hum,"WalkSpeed",values.Speed) end
+end
+local jumpMode
+actions.Jump=function(v)
+ restore(jump)
+ jumpMode=jumpKey()
+ if v and hum then save(jump,hum,jumpMode,values[jumpMode]) end
+end
+local function clip(owner,v)
+ requests[owner]=v or nil
+ if not next(requests) then restore(collisions) end
+end
+actions.Clip=function(v) clip("Manual",v) end
+bind(run.PreSimulation,function()
+ if char and hum and hum.Health>0 and next(requests) then
+  for _,p in ipairs(char:GetDescendants()) do
+   if p:IsA("BasePart") and not p:FindFirstAncestorOfClass("Tool") then save(collisions,p,"CanCollide",false) end
+  end
+ end
+end)
+local function checkSpeed()
+ if hum and on.Speed and not warned and math.abs(hum.WalkSpeed-values.Speed)>.01 then
+  warned=true
+  notify("Game đã ghi đè WalkSpeed")
+ end
+ if on.Jump and jumpMode~=jumpKey() then actions.Jump(true) refresh() end
+end
+
+-- 05_Targets.luau
+local function available(o,mode)
+ if not o:IsDescendantOf(workspace) or not anchor(o) then return false end
+ if mode=="Farm" then
+  return o:IsA("Model") and living(o)~=nil and not players:GetPlayerFromCharacter(o)
+ end
+ return true
+end
+local function enemies()
+ local list={}
+ for _,o in ipairs(tags:GetTagged("FarmableEnemy")) do
+  if available(o,"Farm") then table.insert(list,o) end
+ end
+ if #list==0 then
+  local folder=workspace:FindFirstChild(C.Folder)
+  if folder then
+   for _,o in ipairs(folder:GetChildren()) do
+    if available(o,"Farm") then table.insert(list,o) end
+   end
+  end
+ end
+ return list
+end
+local function nearest(mode,current)
+ local best,dist=nil,math.huge
+ local function consider(o)
+  if not available(o,mode) then return end
+  local d=(anchor(o).Position-body.Position).Magnitude
+  if o==current then d=-1 end
+  if d<dist then best,dist=o,d end
+ end
+ if mode=="Farm" then
+  for _,o in ipairs(enemies()) do if o.Name==selected then consider(o) end end
+ else
+  for tag in pairs(chosen) do for _,o in ipairs(tags:GetTagged(tag)) do consider(o) end end
+ end
+ return best
+end
+local target,tween,goal,offset
+local motion={}
+local function cancel()
+ if tween then tween:Cancel() tween:Destroy() tween=nil end
+end
+local function release()
+ cancel()
+ restore(motion)
+ target,goal,offset=nil,nil,nil
+ clip("Farm",false) clip("Loot",false)
+end
+for _,mode in ipairs({"Farm","Loot"}) do
+ actions[mode]=function(v)
+  if v then
+   if mode=="Farm" and not selected or mode=="Loot" and not next(chosen) then
+    notify("Chọn mục tiêu trước") return false
+   end
+   local other=mode=="Farm" and "Loot" or "Farm"
+   if on[other] then set(other,false) end
+  end
+  release()
+  status[mode].Text=v and "Đang tìm…" or "Đã tắt"
+ end
+end
+local function approach(mode,p)
+ local pos=p.Position+offset
+ local distance=(body.Position-pos).Magnitude
+ local facing=CFrame.lookAt(pos,Vector3.new(p.Position.X,pos.Y,p.Position.Z))
+ if distance>.4 then
+  if not goal or (goal-pos).Magnitude>.4 or not tween or tween.PlaybackState~=Enum.PlaybackState.Playing then
+   cancel()
+   goal=pos
+   tween=tweens:Create(body,TweenInfo.new(distance/C.Rate,Enum.EasingStyle.Linear),{CFrame=facing})
+   tween:Play()
+  end
+  return "Đang đến "..target.Name
+ end
+ cancel()
+ if mode=="Farm" then return attackTarget(target) end
+ return collectLoot(target)
+end
+local function auto(mode)
+ local info=status[mode]
+ if not body or not hum or hum.Health<=0 then release() info.Text="Chờ hồi sinh" return end
+ local found=nearest(mode,target)
+ if not found then
+  if target then release() end
+  info.Text=mode=="Farm" and "Waiting for enemy to spawn" or "Waiting for loot to spawn"
+  return
+ end
+ if found~=target then
+  release()
+  target=found
+  clip(mode,true)
+  save(motion,hum,"AutoRotate",false)
+  save(motion,body,"Anchored",true)
+  local delta=body.Position-anchor(target).Position
+  local flat=Vector3.new(delta.X,0,delta.Z)
+  local dir=flat.Magnitude>.01 and flat.Unit or Vector3.new(0,0,1)
+  offset=mode=="Farm" and Vector3.new(0,C.Above,0)+dir*.5 or dir*C.Stop+Vector3.new(0,2,0)
+ end
+ info.Text=approach(mode,anchor(found))
+end
+local function sync()
+ local model=me.Character
+ local h=living(model)
+ local part=h and model:FindFirstChild("HumanoidRootPart")
+ if model==char and hum==h and part==body then return end
+ release() restore(collisions) restore(walk) restore(jump)
+ char,hum,body=model,h,part
+ if on.Speed then actions.Speed(true) end
+ if on.Jump then actions.Jump(true) end
+ refresh()
+end
+
+-- 06_Players.luau
+local markers={}
+local function removeMarker(p)
+ local m=markers[p]
+ if m then m.outline:Destroy() m.board:Destroy() markers[p]=nil end
+end
+local function marker(model,part)
+ local outline=make("Highlight",model,{Adornee=model,FillTransparency=.9,OutlineColor=C.Outline,FillColor=C.Outline})
+ local board=make("BillboardGui",root,{Adornee=part,AlwaysOnTop=true,Size=UDim2.fromOffset(215,40),StudsOffset=Vector3.new(0,3.5,0)})
+ local text=make("TextLabel",board,{Size=UDim2.fromScale(1,.7),BackgroundTransparency=1,TextSize=14,TextColor3=Color3.new(1,1,1),TextStrokeTransparency=.15})
+ local bg=make("Frame",board,{Visible=C.HP,Size=UDim2.fromOffset(104,5),Position=UDim2.fromOffset(55,31),BackgroundColor3=Color3.new(.12,.12,.15),BorderSizePixel=0})
+ local bar=make("Frame",bg,{BackgroundColor3=C.Health,BorderSizePixel=0})
+ return {outline=outline,board=board,text=text,bar=bar,model=model}
+end
+local function updatePlayers()
+ local keep={}
+ for _,p in ipairs(players:GetPlayers()) do
+  local model=p.Character
+  local h=living(model)
+  local part=h and anchor(model)
+  local ally=me.Team and p.Team==me.Team and not p.Neutral and not me.Neutral
+  if p~=me and part and not (on.Opposing and ally) then
+   keep[p]=true
+   local m=markers[p]
+   if m and (m.model~=model or m.board.Adornee~=part) then removeMarker(p) m=nil end
+   m=m or marker(model,part)
+   markers[p]=m
+   local fields={}
+   if C.Names then table.insert(fields,p.Name) end
+   if C.Distance and body then table.insert(fields,math.round((part.Position-body.Position).Magnitude).." stud") end
+   if C.HP then table.insert(fields,math.ceil(h.Health).." HP") end
+   m.text.Text=table.concat(fields," • ")
+   m.bar.Size=UDim2.fromScale(math.clamp(h.Health/math.max(h.MaxHealth,1),0,1),1)
+  end
+ end
+ for p in pairs(markers) do if not keep[p] then removeMarker(p) end end
+end
+actions.ESP=function(v) if not v then for p in pairs(markers) do removeMarker(p) end end end
+
+-- 07_Interface.luau
+local px=UDim2.fromOffset
+local rgb=Color3.fromRGB
+local bg,card,ink,mint,muted=rgb(14,21,33),rgb(34,45,63),rgb(237,245,255),rgb(99,235,191),rgb(175,190,215)
+local function widget(kind,parent,x,y,w,h,color,text)
+ local o=make(kind,parent,{Size=px(w,h),Position=px(x,y),BackgroundColor3=color or bg,BackgroundTransparency=color and 0 or 1,BorderSizePixel=0})
+ if color then make("UICorner",o,{CornerRadius=UDim.new(0,9)}) end
+ if text then
+  o.Font=Enum.Font.GothamMedium o.TextSize=14 o.TextColor3=ink o.Text=text
+  o.TextTruncate=Enum.TextTruncate.AtEnd
+ end
+ return o
+end
+local function button(p,x,y,w,h,text,fn)
+ local b=widget("TextButton",p,x,y,w,h,card,text)
+ bind(b.Activated,fn)
+ return b
+end
+local function paint(o,active)
+ o.BackgroundColor3=active and mint or card
+ o.TextColor3=active and bg or ink
+end
 local view=make("Frame",root,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1})
-local panel=box(view,0,0,500,342,base)
-panel.AnchorPoint=Vector2.new(.5,.5)
-panel.Position=UDim2.fromScale(.5,.5)
+local panel=widget("Frame",view,0,0,400,352,bg)
 local scale=make("UIScale",panel,{Scale=1})
-local function fit()
-    local size=view.AbsoluteSize
-    scale.Scale=math.clamp(math.min((size.X-16)/500,(size.Y-16)/342),.1,1.15)
+local title=widget("TextLabel",panel,12,5,265,42,nil,"VANLONG    /    UTILITIES     2.0")
+title.TextColor3=mint title.Active=true
+local function place(x,y)
+ local size=view.AbsoluteSize
+ panel.Position=px(math.clamp(x,0,math.max(0,size.X-400*scale.Scale)),math.clamp(y,0,math.max(0,size.Y-352*scale.Scale)))
 end
-listen(view:GetPropertyChangedSignal("AbsoluteSize"),fit)
-fit()
+local function resize()
+ local s=view.AbsoluteSize
+ scale.Scale=math.clamp(math.min((s.X-10)/400,(s.Y-10)/352),.1,1)
+ place(14,(s.Y-352*scale.Scale)/2)
+end
+bind(view:GetPropertyChangedSignal("AbsoluteSize"),resize) resize()
+local drag
+local function draggable(o,fn)
+ o.Active=true
+ bind(o.InputBegan,function(e)
+  if e.UserInputType==Enum.UserInputType.MouseButton1 or e.UserInputType==Enum.UserInputType.Touch then
+   drag={e,fn} fn(e.Position,true)
+  end
+ end)
+end
+bind(input.InputChanged,function(e)
+ if drag and (drag[1]==e or (drag[1].UserInputType==Enum.UserInputType.MouseButton1 and e.UserInputType==Enum.UserInputType.MouseMovement)) then drag[2](e.Position,false) end
+end)
+bind(input.InputEnded,function(e) if drag and drag[1]==e then drag=nil end end)
+local start,origin
+draggable(title,function(pos,first)
+ if first then start=pos origin=panel.Position end
+ place(origin.X.Offset+pos.X-start.X,origin.Y.Offset+pos.Y-start.Y)
+end)
 local function toggle() panel.Visible=not panel.Visible end
-local open=label(view,12,12,60,44,"VL",18,base,accent,toggle)
-open.Visible=false
-listen(panel:GetPropertyChangedSignal("Visible"),function() open.Visible=not panel.Visible end)
-local brand=label(panel,22,10,180,44,"VANLONG",22,accent)
-label(panel,170,10,220,44,"MENU    /    1.0",13,muted)
-label(panel,436,10,46,42,"−",26,ink,card,toggle)
-listen(input.InputBegan,function(key,used)
-    if not used and key.KeyCode==Enum.KeyCode.RightShift then toggle() end
-end)
+local mini=button(view,10,12,54,44,"VL",toggle)
+mini.Visible=false paint(mini,true)
+bind(panel:GetPropertyChangedSignal("Visible"),function() mini.Visible=not panel.Visible end)
+button(panel,296,6,44,37,"−",toggle)
+button(panel,346,6,44,37,"×",function() shutdown:Fire() end)
+bind(input.InputBegan,function(e,used) if not used and e.KeyCode==C.Key then toggle() end end)
+local note=widget("TextLabel",panel,10,313,380,34,nil,"Kéo tiêu đề để di chuyển")
+note.TextColor3=mint
+local untilTime=0
+notify=function(msg) note.Text=msg untilTime=time()+3 end
 local pages,tabs={},{}
-local active=1
-local function selectPage(index)
-    active=index
-    for i,page in ipairs(pages) do
-        page.Visible=i==index
-        tabs[i].BackgroundColor3=i==index and accent or card
-        tabs[i].TextColor3=i==index and base or ink
-    end
+local popup=widget("Frame",panel,10,99,380,211,card)
+popup.Visible=false
+local function page(i)
+ popup.Visible=false
+ for n,p in ipairs(pages) do p.Visible=n==i paint(tabs[n],i==n) end
 end
-for i,title in ipairs({"Tổng quan","Hình ảnh","Giao diện"}) do
-    pages[i]=box(panel,18,120,464,206)
-    tabs[i]=label(panel,18+(i-1)*157,64,150,44,title,16,ink,card,function() selectPage(i) end)
+for i,name in ipairs({"Nhân vật","Tự động","Hiển thị"}) do
+ pages[i]=widget("Frame",panel,12,100,376,208)
+ tabs[i]=button(panel,12+(i-1)*127,52,122,39,name,function() page(i) end)
 end
-local function row(page,n,title)
-    local r=box(pages[page],0,(n-1)*70,464,62,card)
-    return r,label(r,15,0,310,62,title,16,ink)
+popup.ZIndex=4
+local updates={}
+refresh=function()
+ for key,b in pairs(buttons) do
+  paint(b,on[key]) b.Text=b.Name..(on[key] and "   ON" or "   OFF")
+ end
+ for _,fn in ipairs(updates) do fn() end
 end
-local _,name=row(1,1,"")
-name.Size=px(430,62)
-name.TextTruncate=Enum.TextTruncate.AtEnd
-name.Text=player.DisplayName.."   /   @"..player.Name
-local _,stats=row(1,2,"Đang đo FPS…")
-stats.Size=px(435,62)
-local timer,clock=row(1,3,"")
-local start,elapsed,frames=time(),0,0
-label(timer,324,9,128,44,"Đặt lại",15,ink,base,function() start=time() end)
-listen(run.RenderStepped,function(dt)
-    frames+=1
-    elapsed+=dt
-    if elapsed>=.5 then
-        stats.Text=string.format("%d FPS     •     %d người chơi",math.round(frames/elapsed),#game:GetService("Players"):GetPlayers())
-        elapsed,frames=0,0
-    end
-    local t=math.floor(time()-start)
-    clock.Text=string.format("Đồng hồ    %02d:%02d:%02d",t//3600,t//60%60,t%60)
-end)
-local original={}
-local function change(obj,property,value)
-    if not obj then return end
-    original[obj]=original[obj] or {}
-    if original[obj][property]==nil then original[obj][property]=obj[property] end
-    obj[property]=value
+set=function(key,v)
+ local prev=on[key]
+ on[key]=v
+ if actions[key] and actions[key](v)==false then on[key]=prev refresh() return end
+ notify(buttons[key].Name..(v and " • Đã bật" or " • Đã tắt"))
+ refresh()
 end
-local function restore()
-    for obj,props in pairs(original) do
-        if obj.Parent then for k,v in pairs(props) do obj[k]=v end end
-    end
-    table.clear(original)
+local function switch(i,key,text,x,y,w)
+ local b=button(pages[i],x,y,w,43,text,function() set(key,not on[key]) end)
+ b.Name=text buttons[key]=b
 end
-local function step(n,title,get,update)
-    local r,l=row(2,n,title)
-    local function refresh() l.Text=title.."    "..get() end
-    for i,d in ipairs({-1,1}) do
-        label(r,320+(i-1)*70,8,62,46,d==-1 and "−" or "+",22,ink,base,function() update(d) refresh() end)
+local function slider(key,titleText,y)
+ switch(1,key,titleText,0,y,170)
+ local field=widget("TextBox",pages[1],298,y,78,43,card,"")
+ local track=widget("Frame",pages[1],180,y,108,43)
+ local line=widget("Frame",track,0,18,108,7,card)
+ local fill=widget("Frame",line,0,0,1,7,mint)
+ local function prop() return key=="Speed" and "Speed" or jumpKey() end
+ local function draw()
+  local k=prop() local range=C[k]
+  field.Text=tostring(values[k])
+  fill.Size=UDim2.fromScale((values[k]-range[1])/(range[2]-range[1]),1)
+ end
+ local function apply(n)
+  local k=prop() local r=C[k]
+  if not n or n~=n or math.abs(n)==math.huge then notify("Giá trị không hợp lệ")
+  else
+   values[k]=math.clamp(math.round(n),r[1],r[2])
+   if on[key] then actions[key](true) end
+  end
+  draw()
+ end
+ bind(field.FocusLost,function() apply(tonumber(field.Text)) end)
+ draggable(track,function(pos)
+  local r=C[prop()]
+  apply(r[1]+(r[2]-r[1])*math.clamp((pos.X-track.AbsolutePosition.X)/math.max(1,track.AbsoluteSize.X),0,1))
+ end)
+ table.insert(updates,draw)
+end
+slider("Speed","Walk Speed",0) slider("Jump","High Jump",58)
+switch(1,"Clip","Noclip",0,116,376)
+widget("TextLabel",pages[1],0,164,376,40,nil,"Noclip có thể khiến bạn rơi xuyên sàn.")
+switch(3,"Lag","Fix Lag",0,0,376) switch(3,"Bright","Full Bright",0,54,376)
+switch(3,"ESP","Player ESP",0,108,376) switch(3,"Opposing","Chỉ hiện đối thủ",0,162,376)
+status={}
+local search=widget("TextBox",popup,9,7,285,39,bg,"")
+search.PlaceholderText="Tìm theo tên…" search.ClearTextOnFocus=false
+button(popup,300,7,72,39,"Xong",function() popup.Visible=false end)
+local list=widget("ScrollingFrame",popup,8,52,364,150)
+list.ScrollBarThickness=5
+local modeNow,options=nil,{}
+local choices={}
+local function rebuild()
+ for _,o in ipairs(options) do o:Destroy() end
+ table.clear(options)
+ local names,seen={},{}
+ if modeNow=="Farm" then
+  for _,o in ipairs(enemies()) do if not seen[o.Name] then seen[o.Name]=true table.insert(names,o.Name) end end
+ else names=table.clone(C.Loot) end
+ table.sort(names)
+ for _,name in ipairs(names) do
+  if string.find(string.lower(name),string.lower(search.Text),1,true) then
+   local b=widget("TextButton",list,0,#options*44,353,40,bg,name)
+   paint(b,modeNow=="Farm" and selected==name or modeNow=="Loot" and chosen[name])
+   table.insert(options,b)
+   b.Activated:Connect(function()
+    if modeNow=="Farm" then selected=name popup.Visible=false
+    else
+     chosen[name]=not chosen[name] or nil
+     paint(b,chosen[name])
+     if on.Loot and not next(chosen) then set("Loot",false) end
     end
     refresh()
-    return refresh
+   end)
+  end
+ end
+ list.CanvasSize=px(0,#options*44)
+ list.CanvasPosition=Vector2.new(0,0)
+ if #options==0 then notify("Không tìm thấy mục tiêu") end
 end
-local fov=step(1,"Góc nhìn",function()
-    local cam=workspace.CurrentCamera
-    return cam and math.round(cam.FieldOfView) or "…"
-end,function(d)
-    local cam=workspace.CurrentCamera
-    if cam then change(cam,"FieldOfView",math.clamp(cam.FieldOfView+d*5,40,110)) end
-end)
-local hour=step(2,"Giờ trong game",function() return string.sub(light.TimeOfDay,1,5) end,function(d)
-    change(light,"ClockTime",(light.ClockTime+d)%24)
-end)
-local reset=row(2,3,"Cài đặt hình ảnh")
-label(reset,324,9,128,44,"Khôi phục",15,ink,base,function() restore() fov() hour() end)
-local theme=row(3,1,"Màu chủ đạo")
-for i,c in ipairs(colors) do
-    label(theme,298+(i-1)*53,9,44,44,"",14,ink,c,function()
-        accent=c
-        brand.TextColor3=c
-        open.BackgroundColor3=c
-        selectPage(active)
-    end)
+bind(search:GetPropertyChangedSignal("Text"),rebuild)
+for i,mode in ipairs({"Farm","Loot"}) do
+ local y=(i-1)*106
+ switch(2,mode,"Auto "..mode,0,y,149)
+ choices[mode]=button(pages[2],157,y,219,43,"",function()
+  modeNow=mode search.Text="" rebuild() popup.Visible=true
+ end)
+ status[mode]=widget("TextLabel",pages[2],0,y+46,376,40,nil,"Đã tắt")
+ status[mode].TextColor3=muted
 end
-local hide=row(3,2,"Thu nhỏ   /   Shift phải")
-label(hide,324,9,128,44,"Thu nhỏ",15,ink,base,toggle)
-local close=row(3,3,"Tắt đến lần vào game sau")
-label(close,324,9,128,44,"Tắt menu",15,rgb(255,153,153),base,function() root:Destroy() end)
-listen(root.Destroying,function()
-    for _,link in ipairs(links) do link:Disconnect() end
-    restore()
+table.insert(updates,function()
+ choices.Farm.Text=selected or "Chọn quái  +"
+ local names={}
+ for name in pairs(chosen) do table.insert(names,name) end
+ table.sort(names)
+ choices.Loot.Text=next(chosen) and table.concat(names,", ") or "Chọn vật phẩm  +"
 end)
-selectPage(1)
+page(1) refresh()
+
+-- 08_Runtime.luau
+local stopped=false
+local function cleanup()
+ if stopped then return end
+ stopped=true
+ for _,conn in ipairs(connections) do conn:Disconnect() end
+ table.clear(connections)
+ drag=nil
+ release()
+ restore(collisions) restore(walk) restore(jump)
+ actions.ESP(false) actions.Bright(false) actions.Lag(false)
+end
+bind(shutdown.Event,function() cleanup() root:Destroy() end)
+bind(root.Destroying,cleanup)
+if typeof(script)=="Instance" and script:IsA("LocalScript") then
+ bind(script.Destroying,function() cleanup() root:Destroy() end)
+end
+local elapsed=0
+local function tickMenu(dt)
+ if stopped then return end
+ batch()
+ elapsed+=dt
+ if elapsed<C.Interval then return end
+ elapsed=0
+ if untilTime>0 and time()>untilTime then note.Text="" untilTime=0 end
+ sync() checkSpeed()
+ if on.Farm then auto("Farm") elseif on.Loot then auto("Loot") end
+ if on.ESP then updatePlayers() end
+end
+bind(run.Heartbeat,function(dt)
+ local ok,err=pcall(tickMenu,dt)
+ if not ok then
+  warn("VANLONG: "..tostring(err))
+  notify("Lỗi • xem Output")
+  cleanup()
+  root:Destroy()
+ end
+end)
+sync()
 return root
 ]]></ProtectedString></Properties></Item></Item></Item></roblox>
