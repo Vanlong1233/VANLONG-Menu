@@ -27,7 +27,6 @@ local function nearest(mode,current)
  local function consider(o)
   if not available(o,mode) then return end
   if mode=="Loot" and (skipUntil[o] or 0)>time() then return end
-  if mode=="Loot" and workspace:FindFirstChild("VLTraining") and o.Parent~=workspace:FindFirstChild("VLTraining") then return end
   local d=(anchor(o).Position-body.Position).Magnitude
   if o==current then d=-1 end
   if d<dist then best,dist=o,d end
@@ -56,8 +55,8 @@ for _,mode in ipairs(modes) do
  actions[mode]=function(v)
   if v then
    if mode=="Quest" then
-    if not workspace:FindFirstChild("VLTraining") then notify("Cần khu thử Studio") return false end
-    selected="Vệ binh"
+    selected=questName(selected)
+    if not selected then notify("Chọn loại quái cho nhiệm vụ") return false end
    end
    if mode=="Farm" and not selected or mode=="Loot" and not next(chosen) then
     notify("Chọn mục tiêu trước") return false
@@ -97,10 +96,19 @@ local function auto(mode)
  local kind=mode
  if mode=="Quest" then
   kind=(q==nil or q>=3) and "Quest" or "Farm"
-  selected="Vệ binh"
+  selected=questName(selected)
  end
  local found
- if kind=="Quest" then found=tags:GetTagged("VLQuestNPC")[1] else found=nearest(kind,target) end
+ if kind=="Quest" then
+  local best=math.huge
+  for _,npc in ipairs(tags:GetTagged("VLQuestNPC")) do
+   local part=anchor(npc)
+   if part and npc:IsDescendantOf(workspace) then
+    local d=(body.Position-part.Position).Magnitude
+    if d<best then found=npc best=d end
+   end
+  end
+ else found=nearest(kind,target) end
  if not found then
   if target then release() end
   info.Text=kind=="Farm" and "Waiting for enemy to spawn" or kind=="Quest" and "Chờ NPC" or "Chờ vật phẩm • "..(me:GetAttribute("VLLoot") or 0).." đã nhặt"
@@ -120,7 +128,7 @@ local function auto(mode)
  if (kind=="Loot" and (anchor(found).Position-body.Position).Magnitude<4.9) or (drive.Position-body.Position).Magnitude<1 then
   if kind=="Farm" then msg=attackTarget(found)
   elseif kind=="Loot" then msg=collectLoot(found)
-  else msg=interact("Quest",found) end
+  else msg=interact("Quest",found,selected) end
  end
  if mode=="Quest" then
   msg=(q==nil and "Nhận đơn" or q==3 and "Trả đơn" or q.."/3").." • "..(me:GetAttribute("VLCoins") or 0).." xu"

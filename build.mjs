@@ -20,3 +20,6 @@ const script=item('LocalScript','VanLong','<bool name="Disabled">false</bool><Pr
 const xml=s=>'<roblox version="4"><External>null</External><External>nil</External>'+s+'</roblox>'
 fs.writeFileSync('VanLong.rbxmx',xml(script))
 fs.writeFileSync('VanLong.rbxlx',xml(scene+server+item('StarterPlayer','StarterPlayer','',item('StarterPlayerScripts','StarterPlayerScripts','',script))))
+
+const live=item('Script','VanLongLive','<ProtectedString name="Source"><![CDATA['+fs.readFileSync('Live.server.luau','utf8')+']]></ProtectedString>',script)
+fs.writeFileSync('VanLongLive.rbxmx',xml(live))

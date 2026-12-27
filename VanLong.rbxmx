@@ -8,10 +8,21 @@ local C={
  LootTimeout=4, RetryDelay=6, Decor="VLDecor", Batch=180
 }
 
-local function interact(kind,t)
- local remote=game:GetService("ReplicatedStorage"):FindFirstChild("VLTrainingAction")
- if not remote or t.Parent~=workspace:FindFirstChild("VLTraining") then return "Chưa kết nối arena" end
- remote:FireServer(kind,t)
+local function channel()
+ local storage=game:GetService("ReplicatedStorage")
+ return storage:FindFirstChild("VLLiveAction") or storage:FindFirstChild("VLTrainingAction")
+end
+local function questName(name)
+ local r=channel()
+ if not r then return nil end
+ if r.Name=="VLTrainingAction" then return "Vệ binh" end
+ local fixed=r:GetAttribute("QuestEnemy")
+ return game:GetService("Players").LocalPlayer:GetAttribute("VLQuestEnemy") or (fixed and fixed~="" and fixed) or name
+end
+local function interact(kind,t,name)
+ local remote=channel()
+ if not remote then return "Cần cài VanLongLive trên máy chủ" end
+ remote:FireServer(kind,t,name)
  if kind=="Hit" then return "Đang đánh • "..math.ceil(t.Humanoid.Health).." HP" end
  return kind=="Loot" and "Chờ máy chủ" or "Đang gặp NPC"
 end
@@ -179,7 +190,6 @@ local function nearest(mode,current)
  local function consider(o)
   if not available(o,mode) then return end
   if mode=="Loot" and (skipUntil[o] or 0)>time() then return end
-  if mode=="Loot" and workspace:FindFirstChild("VLTraining") and o.Parent~=workspace:FindFirstChild("VLTraining") then return end
   local d=(anchor(o).Position-body.Position).Magnitude
   if o==current then d=-1 end
   if d<dist then best,dist=o,d end
@@ -208,8 +218,8 @@ for _,mode in ipairs(modes) do
  actions[mode]=function(v)
   if v then
    if mode=="Quest" then
-    if not workspace:FindFirstChild("VLTraining") then notify("Cần khu thử Studio") return false end
-    selected="Vệ binh"
+    selected=questName(selected)
+    if not selected then notify("Chọn loại quái cho nhiệm vụ") return false end
    end
    if mode=="Farm" and not selected or mode=="Loot" and not next(chosen) then
     notify("Chọn mục tiêu trước") return false
@@ -249,10 +259,19 @@ local function auto(mode)
  local kind=mode
  if mode=="Quest" then
   kind=(q==nil or q>=3) and "Quest" or "Farm"
-  selected="Vệ binh"
+  selected=questName(selected)
  end
  local found
- if kind=="Quest" then found=tags:GetTagged("VLQuestNPC")[1] else found=nearest(kind,target) end
+ if kind=="Quest" then
+  local best=math.huge
+  for _,npc in ipairs(tags:GetTagged("VLQuestNPC")) do
+   local part=anchor(npc)
+   if part and npc:IsDescendantOf(workspace) then
+    local d=(body.Position-part.Position).Magnitude
+    if d<best then found=npc best=d end
+   end
+  end
+ else found=nearest(kind,target) end
  if not found then
   if target then release() end
   info.Text=kind=="Farm" and "Waiting for enemy to spawn" or kind=="Quest" and "Chờ NPC" or "Chờ vật phẩm • "..(me:GetAttribute("VLLoot") or 0).." đã nhặt"
@@ -272,7 +291,7 @@ local function auto(mode)
  if (kind=="Loot" and (anchor(found).Position-body.Position).Magnitude<4.9) or (drive.Position-body.Position).Magnitude<1 then
   if kind=="Farm" then msg=attackTarget(found)
   elseif kind=="Loot" then msg=collectLoot(found)
-  else msg=interact("Quest",found) end
+  else msg=interact("Quest",found,selected) end
  end
  if mode=="Quest" then
   msg=(q==nil and "Nhận đơn" or q==3 and "Trả đơn" or q.."/3").." • "..(me:GetAttribute("VLCoins") or 0).." xu"
@@ -359,7 +378,7 @@ end
 local view=make("Frame",root,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1})
 local panel=widget("Frame",view,0,0,400,352,bg)
 local scale=make("UIScale",panel,{Scale=1})
-local title=widget("TextLabel",panel,12,5,265,42,nil,"VANLONG    /    UTILITIES     3.1")
+local title=widget("TextLabel",panel,12,5,265,42,nil,"VANLONG    /    UTILITIES     3.2")
 title.TextColor3=mint title.Active=true
 local function place(x,y)
  local size=view.AbsoluteSize
@@ -530,14 +549,14 @@ local function drawBag()
  fruitCount.Text="Trái hồi máu   × "..count("DevilFruit")
 end
 local function useItem(action)
- local link=game:GetService("ReplicatedStorage"):FindFirstChild("VLTrainingAction")
- if link then link:FireServer(action) else notify("Chưa kết nối khu thử") end
+ local link=channel()
+ if link then link:FireServer(action) else notify("Thiếu kết nối máy chủ") end
 end
 button(pages[4],179,55,197,46,"Mở rương   +25 xu",function() useItem("Open") end)
 button(pages[4],179,110,197,46,"Dùng trái   +30 HP",function() useItem("Eat") end)
 widget("TextLabel",pages[4],0,162,376,41,nil,"Túi đồ chỉ lưu trong phiên chơi.").TextColor3=muted
 local function attachFeedback(link)
- if link.Name=="VLTrainingAction" and link:IsA("RemoteEvent") then bind(link.OnClientEvent,notify) end
+ if (link.Name=="VLTrainingAction" or link.Name=="VLLiveAction") and link:IsA("RemoteEvent") then bind(link.OnClientEvent,notify) end
 end
 local storage=game:GetService("ReplicatedStorage")
 bind(storage.ChildAdded,attachFeedback)

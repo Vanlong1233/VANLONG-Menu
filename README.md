@@ -1,4 +1,24 @@
-# VANLONG Menu 3.1
+# VANLONG Menu 3.2
+
+## Game đã đăng trên Roblox
+
+Chèn **VanLongLive.rbxmx** vào ServerScriptService của game và phát hành phiên bản đã thay đổi. Model gồm Script VanLongLive và LocalScript VanLong bên trong. Không cài thêm bản demo hoặc LocalScript thứ hai. Khi chơi bằng Roblox Player, máy chủ cấp menu cho chủ game cá nhân. Với game nhóm, thêm UserId của quản trị viên vào bảng admins trong Script. Không cần bật HTTP hay LoadStringEnabled.
+
+Bản Live không tạo bản đồ hay NPC. Gắn tag bằng Properties > Tags trên từng đối tượng. Nhân vật địch là Model có Humanoid và HumanoidRootPart. Với rương, trái và NPC có thể dùng Part hoặc Model có PrimaryPart.
+
+| Tag mục tiêu | Chức năng |
+|---|---|
+| FarmableEnemy | Quái có thể đánh |
+| VLQuestNPC | NPC nhận và trả nhiệm vụ |
+| LootChest | Rương |
+| DevilFruit | Trái |
+
+**Tích hợp mặc định** — Chỉ thêm tag VLManaged cho từng đối tượng muốn giao cho hệ thống này quản lý. Hệ thống trừ 20 HP mỗi đòn, tiêu thụ vật phẩm bằng Destroy, cộng vào túi riêng trong phiên, thưởng 100 xu cho 3 quái đúng tên. Chọn loại quái trước khi bật Auto Quest. Game tự quản lý hồi sinh quái và sinh vật phẩm. Không gắn VLManaged lên nội dung đã có hệ thống thưởng riêng.
+
+**Dùng kinh tế và nhiệm vụ sẵn có** — Tạo BindableFunction tên GameAction dưới Script VanLongLive và kết nối OnInvoke từ mã máy chủ của game. Hàm nhận player, action, target, enemyName và có thể trả về thông báo dạng chuỗi. Máy chủ kiểm tra quyền, khoảng cách và tag trước khi gọi. Các action gồm Hit, Loot, Quest, Open, Eat. Với hai action cuối target là nil. Mã game tự xác nhận mục tiêu, kiểm tra nhiệm vụ, chống nhận trùng, trao thưởng và đồng bộ các thuộc tính VLProgress (nil khi chưa nhận, 0–3 khi đang làm), VLQuestEnemy, VLCoins, VLLoot, VLLootChest, VLDevilFruit, VLKills. Khi có GameAction, logic mặc định nhường toàn bộ thao tác cho mã game. Điều chỉnh cách lọc mục tiêu và khoảng cách theo thiết kế game. Các quyền di chuyển của game vẫn áp dụng.
+
+## Bản demo Studio riêng
+
 
 ## Auto Loot và túi đồ
 

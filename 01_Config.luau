@@ -7,10 +7,21 @@ local C={
  LootTimeout=4, RetryDelay=6, Decor="VLDecor", Batch=180
 }
 
-local function interact(kind,t)
- local remote=game:GetService("ReplicatedStorage"):FindFirstChild("VLTrainingAction")
- if not remote or t.Parent~=workspace:FindFirstChild("VLTraining") then return "Chưa kết nối arena" end
- remote:FireServer(kind,t)
+local function channel()
+ local storage=game:GetService("ReplicatedStorage")
+ return storage:FindFirstChild("VLLiveAction") or storage:FindFirstChild("VLTrainingAction")
+end
+local function questName(name)
+ local r=channel()
+ if not r then return nil end
+ if r.Name=="VLTrainingAction" then return "Vệ binh" end
+ local fixed=r:GetAttribute("QuestEnemy")
+ return game:GetService("Players").LocalPlayer:GetAttribute("VLQuestEnemy") or (fixed and fixed~="" and fixed) or name
+end
+local function interact(kind,t,name)
+ local remote=channel()
+ if not remote then return "Cần cài VanLongLive trên máy chủ" end
+ remote:FireServer(kind,t,name)
  if kind=="Hit" then return "Đang đánh • "..math.ceil(t.Humanoid.Health).." HP" end
  return kind=="Loot" and "Chờ máy chủ" or "Đang gặp NPC"
 end
