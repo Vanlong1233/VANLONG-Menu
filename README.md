@@ -1,4 +1,8 @@
-# VANLONG Menu 3.0
+# VANLONG Menu 3.1
+
+## Auto Loot và túi đồ
+
+Vào Tự động, chọn LootChest (rương vàng) và/hoặc DevilFruit (trái hồi máu), bấm Xong rồi bật Auto Loot. Có thể đến gần vật phẩm và dùng nút Nhặt. Máy chủ kiểm tra khoảng cách tối đa 6 stud, chỉ trao một lần cho mỗi vật phẩm. Hai rương và hai trái xuất hiện lại sau 10 giây. Tab Túi đồ cho phép mở mỗi rương lấy 25 xu hoặc dùng một trái hồi tối đa 30 HP. Khi đầy máu, trái được giữ lại. Túi tồn tại qua hồi sinh và hết khi rời phiên.
 
 ## Khu thử trong Roblox Studio
 

@@ -5,7 +5,7 @@ local C={
  Outline=Color3.fromRGB(255,165,92), Health=Color3.fromRGB(70,235,167),
  Names=true, HP=true, Distance=true, Opposing=false,
  Brightness=2.4, Ambient=Color3.fromRGB(150,150,165), Exposure=.2,
- Decor="VLDecor", Batch=180
+ LootTimeout=4, RetryDelay=6, Decor="VLDecor", Batch=180
 }
 
 local function interact(kind,t)
@@ -13,7 +13,7 @@ local function interact(kind,t)
  if not remote or t.Parent~=workspace:FindFirstChild("VLTraining") then return "Chưa kết nối arena" end
  remote:FireServer(kind,t)
  if kind=="Hit" then return "Đang đánh • "..math.ceil(t.Humanoid.Health).." HP" end
- return kind=="Loot" and "Đang nhặt" or "Đang gặp NPC"
+ return kind=="Loot" and "Chờ máy chủ" or "Đang gặp NPC"
 end
 local function attackTarget(t) return interact("Hit",t) end
 local function collectLoot(t) return interact("Loot",t) end
@@ -172,10 +172,14 @@ local function enemies()
  end
  return list
 end
+local skipUntil=setmetatable({},{__mode="k"})
+local attemptedAt
 local function nearest(mode,current)
  local best,dist=nil,math.huge
  local function consider(o)
   if not available(o,mode) then return end
+  if mode=="Loot" and (skipUntil[o] or 0)>time() then return end
+  if mode=="Loot" and workspace:FindFirstChild("VLTraining") and o.Parent~=workspace:FindFirstChild("VLTraining") then return end
   local d=(anchor(o).Position-body.Position).Magnitude
   if o==current then d=-1 end
   if d<dist then best,dist=o,d end
@@ -251,12 +255,21 @@ local function auto(mode)
  if kind=="Quest" then found=tags:GetTagged("VLQuestNPC")[1] else found=nearest(kind,target) end
  if not found then
   if target then release() end
-  info.Text=kind=="Farm" and "Waiting for enemy to spawn" or kind=="Quest" and "Chờ NPC" or "Waiting for loot to spawn"
+  info.Text=kind=="Farm" and "Waiting for enemy to spawn" or kind=="Quest" and "Chờ NPC" or "Chờ vật phẩm • "..(me:GetAttribute("VLLoot") or 0).." đã nhặt"
   return
  end
- if found~=target then fly(mode,found,kind) end
+ if found~=target then
+  attemptedAt=kind=="Loot" and (time()+(body.Position-anchor(found).Position).Magnitude/C.Rate) or nil
+  fly(mode,found,kind)
+ end
+ if kind=="Loot" and attemptedAt and time()-attemptedAt>C.LootTimeout then
+  skipUntil[found]=time()+C.RetryDelay
+  release()
+  notify("Chưa nhận được • sẽ thử lại")
+  return
+ end
  local msg="Đang bay"
- if (drive.Position-body.Position).Magnitude<1 then
+ if (kind=="Loot" and (anchor(found).Position-body.Position).Magnitude<4.9) or (drive.Position-body.Position).Magnitude<1 then
   if kind=="Farm" then msg=attackTarget(found)
   elseif kind=="Loot" then msg=collectLoot(found)
   else msg=interact("Quest",found) end
@@ -346,7 +359,7 @@ end
 local view=make("Frame",root,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1})
 local panel=widget("Frame",view,0,0,400,352,bg)
 local scale=make("UIScale",panel,{Scale=1})
-local title=widget("TextLabel",panel,12,5,265,42,nil,"VANLONG    /    UTILITIES     3.0")
+local title=widget("TextLabel",panel,12,5,265,42,nil,"VANLONG    /    UTILITIES     3.1")
 title.TextColor3=mint title.Active=true
 local function place(x,y)
  local size=view.AbsoluteSize
@@ -394,9 +407,9 @@ local function page(i)
  popup.Visible=false
  for n,p in ipairs(pages) do p.Visible=n==i paint(tabs[n],i==n) end
 end
-for i,name in ipairs({"Nhân vật","Tự động","Hiển thị"}) do
+for i,name in ipairs({"Nhân vật","Tự động","Hiển thị","Túi đồ"}) do
  pages[i]=widget("Frame",panel,12,100,376,208)
- tabs[i]=button(panel,12+(i-1)*127,52,122,39,name,function() page(i) end)
+ tabs[i]=button(panel,12+(i-1)*95,52,91,39,name,function() page(i) end)
 end
 popup.ZIndex=4
 local updates={}
@@ -505,6 +518,32 @@ table.insert(updates,function()
 end)
 switch(2,"Quest","Auto Quest",0,153,165)
 status.Quest=widget("TextLabel",pages[2],172,153,204,43,nil,"Đã tắt")
+
+local purse=widget("TextLabel",pages[4],0,0,376,42,card,"")
+purse.TextColor3=mint
+local chestCount=widget("TextLabel",pages[4],0,55,176,46,nil,"")
+local fruitCount=widget("TextLabel",pages[4],0,110,176,46,nil,"")
+local function drawBag()
+ local function count(k) return me:GetAttribute("VL"..k) or 0 end
+ purse.Text=count("Coins").." xu     •     Đã nhặt "..count("Loot").." vật phẩm"
+ chestCount.Text="Rương vàng   × "..count("LootChest")
+ fruitCount.Text="Trái hồi máu   × "..count("DevilFruit")
+end
+local function useItem(action)
+ local link=game:GetService("ReplicatedStorage"):FindFirstChild("VLTrainingAction")
+ if link then link:FireServer(action) else notify("Chưa kết nối khu thử") end
+end
+button(pages[4],179,55,197,46,"Mở rương   +25 xu",function() useItem("Open") end)
+button(pages[4],179,110,197,46,"Dùng trái   +30 HP",function() useItem("Eat") end)
+widget("TextLabel",pages[4],0,162,376,41,nil,"Túi đồ chỉ lưu trong phiên chơi.").TextColor3=muted
+local function attachFeedback(link)
+ if link.Name=="VLTrainingAction" and link:IsA("RemoteEvent") then bind(link.OnClientEvent,notify) end
+end
+local storage=game:GetService("ReplicatedStorage")
+bind(storage.ChildAdded,attachFeedback)
+for _,link in ipairs(storage:GetChildren()) do attachFeedback(link) end
+for _,k in ipairs({"VLCoins","VLLoot","VLLootChest","VLDevilFruit"}) do bind(me:GetAttributeChangedSignal(k),drawBag) end
+drawBag()
 page(1) refresh()
 
 -- 08_Runtime.luau

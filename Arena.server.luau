@@ -39,25 +39,86 @@ local function spawnEnemy(pos)
  end)
 end
 for _,v in ipairs({Vector3.new(-90,3,-100),Vector3.new(90,3,-100),Vector3.new(0,3,-185)}) do spawnEnemy(v) end
+
+local respawnSeconds=10
+local active={}
+local claim
 local function drop(name,pos)
- local p=block(arena,name,pos,Vector3.new(3,3,3),name=="LootChest" and Color3.fromRGB(255,190,37) or teal)
- if name=="DevilFruit" then p.Shape=Enum.PartType.Ball end
- p:AddTag(name)
+ local fruit=name=="DevilFruit"
+ local m=new("Model",arena,{Name=name})
+ local size=fruit and Vector3.new(2.5,2.5,2.5) or Vector3.new(4,2.6,3)
+ local r=block(m,"Pickup",pos,size,fruit and Color3.fromRGB(182,75,238) or Color3.fromRGB(121,65,36))
+ m.PrimaryPart=r
+ if fruit then
+  r.Shape=Enum.PartType.Ball
+  local leaf=block(m,"Leaf",pos+Vector3.new(.46,1.36,0),Vector3.new(1.55,.4,.69),teal)
+  leaf.Shape=Enum.PartType.Ball
+  leaf.Orientation=Vector3.new(0,0,25)
+ else
+  local gold=Color3.fromRGB(255,183,46)
+  for _,z in ipairs({-.87,.87}) do
+   block(m,"Band",pos+Vector3.new(0,z,0),Vector3.new(4.12,.21,3.12),gold)
+  end
+  block(m,"Lock",pos,Vector3.new(.65,.85,3.22),gold)
+ end
+ active[m]={kind=name,pos=pos}
+ m:AddTag(name)
+ local prompt=new("ProximityPrompt",r,{ActionText="Nhặt",ObjectText=fruit and "Trái hồi máu" or "Rương vàng",MaxActivationDistance=6,RequiresLineOfSight=false})
+ prompt.Triggered:Connect(function(p) claim(p,m) end)
+ m.Destroying:Once(function()
+  active[m]=nil
+  task.delay(respawnSeconds,function() if arena.Parent then drop(name,pos) end end)
+ end)
 end
-drop("LootChest",Vector3.new(36,2,26))
-drop("DevilFruit",Vector3.new(-45,2,26))
 local last={}
 players.PlayerRemoving:Connect(function(p) last[p]=nil end)
 local function add(p,key,n)
  p:SetAttribute(key,(p:GetAttribute(key) or 0)+n)
 end
+
+local function feedback(p,msg)
+ remote:FireClient(p,msg)
+end
+claim=function(p,t)
+ local data=active[t]
+ if not data or t.Parent~=arena or not t:HasTag(data.kind) then return end
+ local c=p.Character
+ local h=c and c:FindFirstChildOfClass("Humanoid")
+ local root=c and c:FindFirstChild("HumanoidRootPart")
+ if not root or not h or h.Health<=0 or not ((root.Position-t:GetPivot().Position).Magnitude<=6) then return end
+ active[t]=nil
+ t:Destroy()
+ add(p,"VL"..data.kind,1)
+ add(p,"VLLoot",1)
+ feedback(p,data.kind=="LootChest" and "+1 rương vàng" or "+1 trái hồi máu")
+end
+for _,pt in ipairs({Vector3.new(36,1.4,26),Vector3.new(-82,1.4,58)}) do drop("LootChest",pt) end
+for _,pt in ipairs({Vector3.new(-45,1.4,26),Vector3.new(86,1.4,58)}) do drop("DevilFruit",pt) end
+local function use(p,h,action)
+ local chest=action=="Open"
+ local key=chest and "VLLootChest" or "VLDevilFruit"
+ if (p:GetAttribute(key) or 0)<1 then feedback(p,"Túi đã hết vật phẩm này") return end
+ if not chest and h.Health>=h.MaxHealth then feedback(p,"Đã đầy máu • giữ lại trái") return end
+ add(p,key,-1)
+ if chest then add(p,"VLCoins",25) feedback(p,"Mở rương • +25 xu")
+ else
+  local hp=math.min(h.MaxHealth-h.Health,30)
+  h.Health+=hp
+  feedback(p,"Hồi "..math.round(hp).." HP")
+ end
+end
 remote.OnServerEvent:Connect(function(p,action,t)
  local model=p.Character
  local root=model and model:FindFirstChild("HumanoidRootPart")
  local human=model and model:FindFirstChildOfClass("Humanoid")
- if not root or not human or human.Health<=0 or typeof(t)~="Instance" or t.Parent~=arena then return end
- if time()-(last[p] or -1)<.21 then return end
- last[p]=time()
+ if not root or not human or human.Health<=0 then return end
+ local group=(action=="Open" or action=="Eat") and "Bag" or "World"
+ last[p]=last[p] or {}
+ if time()-(last[p][group] or -1)<.21 then return end
+ last[p][group]=time()
+ if action=="Open" or action=="Eat" then use(p,human,action) return end
+ if typeof(t)~="Instance" or t.Parent~=arena or not t:IsA("PVInstance") then return end
+ if action=="Loot" then claim(p,t) return end
  local d=(root.Position-t:GetPivot().Position).Magnitude
  local q=p:GetAttribute("VLProgress")
  if action=="Quest" and t==npc and d<=7 then
@@ -69,10 +130,6 @@ remote.OnServerEvent:Connect(function(p,action,t)
    add(p,"VLKills",1)
    if q and q<3 then add(p,"VLProgress",1) end
   end
- elseif action=="Loot" and d<=6 and (t:HasTag("LootChest") or t:HasTag("DevilFruit")) then
-  local pos,name=t.Position,t.Name
-  t:Destroy() add(p,"VLLoot",1)
-  task.delay(10,function() if arena.Parent then drop(name,pos) end end)
  end
 end)
 while arena.Parent do

@@ -22,7 +22,7 @@ end
 local view=make("Frame",root,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1})
 local panel=widget("Frame",view,0,0,400,352,bg)
 local scale=make("UIScale",panel,{Scale=1})
-local title=widget("TextLabel",panel,12,5,265,42,nil,"VANLONG    /    UTILITIES     3.0")
+local title=widget("TextLabel",panel,12,5,265,42,nil,"VANLONG    /    UTILITIES     3.1")
 title.TextColor3=mint title.Active=true
 local function place(x,y)
  local size=view.AbsoluteSize
@@ -70,9 +70,9 @@ local function page(i)
  popup.Visible=false
  for n,p in ipairs(pages) do p.Visible=n==i paint(tabs[n],i==n) end
 end
-for i,name in ipairs({"Nhân vật","Tự động","Hiển thị"}) do
+for i,name in ipairs({"Nhân vật","Tự động","Hiển thị","Túi đồ"}) do
  pages[i]=widget("Frame",panel,12,100,376,208)
- tabs[i]=button(panel,12+(i-1)*127,52,122,39,name,function() page(i) end)
+ tabs[i]=button(panel,12+(i-1)*95,52,91,39,name,function() page(i) end)
 end
 popup.ZIndex=4
 local updates={}
@@ -181,4 +181,30 @@ table.insert(updates,function()
 end)
 switch(2,"Quest","Auto Quest",0,153,165)
 status.Quest=widget("TextLabel",pages[2],172,153,204,43,nil,"Đã tắt")
+
+local purse=widget("TextLabel",pages[4],0,0,376,42,card,"")
+purse.TextColor3=mint
+local chestCount=widget("TextLabel",pages[4],0,55,176,46,nil,"")
+local fruitCount=widget("TextLabel",pages[4],0,110,176,46,nil,"")
+local function drawBag()
+ local function count(k) return me:GetAttribute("VL"..k) or 0 end
+ purse.Text=count("Coins").." xu     •     Đã nhặt "..count("Loot").." vật phẩm"
+ chestCount.Text="Rương vàng   × "..count("LootChest")
+ fruitCount.Text="Trái hồi máu   × "..count("DevilFruit")
+end
+local function useItem(action)
+ local link=game:GetService("ReplicatedStorage"):FindFirstChild("VLTrainingAction")
+ if link then link:FireServer(action) else notify("Chưa kết nối khu thử") end
+end
+button(pages[4],179,55,197,46,"Mở rương   +25 xu",function() useItem("Open") end)
+button(pages[4],179,110,197,46,"Dùng trái   +30 HP",function() useItem("Eat") end)
+widget("TextLabel",pages[4],0,162,376,41,nil,"Túi đồ chỉ lưu trong phiên chơi.").TextColor3=muted
+local function attachFeedback(link)
+ if link.Name=="VLTrainingAction" and link:IsA("RemoteEvent") then bind(link.OnClientEvent,notify) end
+end
+local storage=game:GetService("ReplicatedStorage")
+bind(storage.ChildAdded,attachFeedback)
+for _,link in ipairs(storage:GetChildren()) do attachFeedback(link) end
+for _,k in ipairs({"VLCoins","VLLoot","VLLootChest","VLDevilFruit"}) do bind(me:GetAttributeChangedSignal(k),drawBag) end
+drawBag()
 page(1) refresh()

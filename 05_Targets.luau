@@ -20,10 +20,14 @@ local function enemies()
  end
  return list
 end
+local skipUntil=setmetatable({},{__mode="k"})
+local attemptedAt
 local function nearest(mode,current)
  local best,dist=nil,math.huge
  local function consider(o)
   if not available(o,mode) then return end
+  if mode=="Loot" and (skipUntil[o] or 0)>time() then return end
+  if mode=="Loot" and workspace:FindFirstChild("VLTraining") and o.Parent~=workspace:FindFirstChild("VLTraining") then return end
   local d=(anchor(o).Position-body.Position).Magnitude
   if o==current then d=-1 end
   if d<dist then best,dist=o,d end
@@ -99,12 +103,21 @@ local function auto(mode)
  if kind=="Quest" then found=tags:GetTagged("VLQuestNPC")[1] else found=nearest(kind,target) end
  if not found then
   if target then release() end
-  info.Text=kind=="Farm" and "Waiting for enemy to spawn" or kind=="Quest" and "Chờ NPC" or "Waiting for loot to spawn"
+  info.Text=kind=="Farm" and "Waiting for enemy to spawn" or kind=="Quest" and "Chờ NPC" or "Chờ vật phẩm • "..(me:GetAttribute("VLLoot") or 0).." đã nhặt"
   return
  end
- if found~=target then fly(mode,found,kind) end
+ if found~=target then
+  attemptedAt=kind=="Loot" and (time()+(body.Position-anchor(found).Position).Magnitude/C.Rate) or nil
+  fly(mode,found,kind)
+ end
+ if kind=="Loot" and attemptedAt and time()-attemptedAt>C.LootTimeout then
+  skipUntil[found]=time()+C.RetryDelay
+  release()
+  notify("Chưa nhận được • sẽ thử lại")
+  return
+ end
  local msg="Đang bay"
- if (drive.Position-body.Position).Magnitude<1 then
+ if (kind=="Loot" and (anchor(found).Position-body.Position).Magnitude<4.9) or (drive.Position-body.Position).Magnitude<1 then
   if kind=="Farm" then msg=attackTarget(found)
   elseif kind=="Loot" then msg=collectLoot(found)
   else msg=interact("Quest",found) end

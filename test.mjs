@@ -37,9 +37,9 @@ local e1,h1=actor(5)
 local e2=actor(10)
 local chest=obj("BasePart") chest.Parent=workspace chest.Position=vec(15,0,10) chest.Name="Chest"
 local db={FarmableEnemy={e1,e2},LootChest={chest}}
-local user={GetAttribute=noop,Character=a,WaitForChild=function()return obj("PlayerGui")end}
+local user={GetAttributeChangedSignal=event,GetAttribute=noop,Character=a,WaitForChild=function()return obj("PlayerGui")end}
 local l=obj("Lighting") l.GlobalShadows=true l.FogEnd=500 l.Brightness=1 l.Ambient=1 l.OutdoorAmbient=1 l.ExposureCompensation=0
-local services={Players={LocalPlayer=user,GetPlayers=function()return {user,{Character=e2,Name="Other"}}end,GetPlayerFromCharacter=noop},Lighting=l,UserInputService={InputBegan=event(),InputChanged=event(),InputEnded=event()},RunService={Heartbeat=event(),PreSimulation=event()},CollectionService={GetTagged=function(_,k)return db[k] or {} end,HasTag=noop},TweenService={Create=function(_,part,t,props)return {Cancel=noop,Destroy=noop,Play=function()part.Position=props.CFrame end}end}}
+local services={ReplicatedStorage={ChildAdded=event(),GetChildren=function()return {} end},Players={LocalPlayer=user,GetPlayers=function()return {user,{Character=e2,Name="Other"}}end,GetPlayerFromCharacter=noop},Lighting=l,UserInputService={InputBegan=event(),InputChanged=event(),InputEnded=event()},RunService={Heartbeat=event(),PreSimulation=event()},CollectionService={GetTagged=function(_,k)return db[k] or {} end,HasTag=noop},TweenService={Create=function(_,part,t,props)return {Cancel=noop,Destroy=noop,Play=function()part.Position=props.CFrame end}end}}
 local game={GetService=function(_,k)return services[k]end}
 `
 const checks=`

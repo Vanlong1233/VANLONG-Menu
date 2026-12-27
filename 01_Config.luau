@@ -4,7 +4,7 @@ local C={
  Outline=Color3.fromRGB(255,165,92), Health=Color3.fromRGB(70,235,167),
  Names=true, HP=true, Distance=true, Opposing=false,
  Brightness=2.4, Ambient=Color3.fromRGB(150,150,165), Exposure=.2,
- Decor="VLDecor", Batch=180
+ LootTimeout=4, RetryDelay=6, Decor="VLDecor", Batch=180
 }
 
 local function interact(kind,t)
@@ -12,7 +12,7 @@ local function interact(kind,t)
  if not remote or t.Parent~=workspace:FindFirstChild("VLTraining") then return "Chưa kết nối arena" end
  remote:FireServer(kind,t)
  if kind=="Hit" then return "Đang đánh • "..math.ceil(t.Humanoid.Health).." HP" end
- return kind=="Loot" and "Đang nhặt" or "Đang gặp NPC"
+ return kind=="Loot" and "Chờ máy chủ" or "Đang gặp NPC"
 end
 local function attackTarget(t) return interact("Hit",t) end
 local function collectLoot(t) return interact("Loot",t) end
