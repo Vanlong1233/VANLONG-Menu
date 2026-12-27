@@ -39,13 +39,13 @@ local chest=obj("BasePart") chest.Parent=workspace chest.Position=vec(15,0,10) c
 local db={FarmableEnemy={e1,e2},LootChest={chest}}
 local user={GetAttributeChangedSignal=event,GetAttribute=noop,Character=a,WaitForChild=function()return obj("PlayerGui")end}
 local l=obj("Lighting") l.GlobalShadows=true l.FogEnd=500 l.Brightness=1 l.Ambient=1 l.OutdoorAmbient=1 l.ExposureCompensation=0
-local services={ReplicatedStorage={ChildAdded=event(),GetChildren=function()return {} end},Players={LocalPlayer=user,GetPlayers=function()return {user,{Character=e2,Name="Other"}}end,GetPlayerFromCharacter=noop},Lighting=l,UserInputService={InputBegan=event(),InputChanged=event(),InputEnded=event()},RunService={Heartbeat=event(),PreSimulation=event()},CollectionService={GetTagged=function(_,k)return db[k] or {} end,HasTag=noop},TweenService={Create=function(_,part,t,props)return {Cancel=noop,Destroy=noop,Play=function()part.Position=props.CFrame end}end}}
+local services={ReplicatedStorage={FindFirstChild=noop,ChildAdded=event(),GetChildren=function()return {} end},Players={LocalPlayer=user,GetPlayers=function()return {user,{Character=e2,Name="Other"}}end,GetPlayerFromCharacter=noop},Lighting=l,UserInputService={InputBegan=event(),InputChanged=event(),InputEnded=event()},RunService={Heartbeat=event(),PreSimulation=event()},CollectionService={GetTagged=function(_,k)return db[k] or {} end,HasTag=noop},TweenService={Create=function(_,part,t,props)return {Cancel=noop,Destroy=noop,Play=function()part.Position=props.CFrame end}end}}
 local game={GetService=function(_,k)return services[k]end}
 `
 const checks=`
 set("Lag",true) set("Bright",true) set("Lag",false) assert(l.GlobalShadows and l.Brightness==2.4)
 set("Bright",false) assert(l.Brightness==1)
-set("Speed",true) set("Jump",true) assert(h.WalkSpeed==24 and h.JumpPower==65)
+set("Speed",true) set("Jump",true) assert(h.WalkSpeed==36 and h.JumpPower==65)
 set("Farm",true) assert(not on.Farm)
 selected="Dummy" set("Farm",true) tickMenu(1) assert(target==e1 and drive and not p.Anchored)
 h1.Health=0 tickMenu(1) assert(target==e2)
@@ -56,7 +56,7 @@ chest.Parent=nil tickMenu(1) assert(not target and not p.Anchored and not p.CanC
 set("Clip",false) assert(p.CanCollide)
 set("ESP",true) tickMenu(1) assert(next(markers)) set("ESP",false) assert(not next(markers))
 h.Health=0 tickMenu(1) assert(h.WalkSpeed==16 and h.JumpPower==50)
-local new,h2=actor(0) user.Character=new tickMenu(1) assert(h2.WalkSpeed==24)
+local new,h2=actor(0) user.Character=new tickMenu(1) assert(h2.WalkSpeed==36)
 for i=1,50 do set("Speed",false) set("Speed",true) end
 cleanup() assert(h2.WalkSpeed==16 and h2.JumpPower==50)
 return "PASS"

@@ -31,14 +31,36 @@ local function actor(name,pos,enemy)
  return m
 end
 local npc=actor("Thầy hướng dẫn",Vector3.new(0,3,-32),false)
-local function spawnEnemy(pos)
- local m=actor("Vệ binh",pos,true)
+npc:SetAttribute("QuestEnemy","Vệ binh")
+local guide=actor("Đội trưởng",Vector3.new(100,3,12),false)
+guide:SetAttribute("QuestEnemy","Hải tặc")
+local function spawnEnemy(pos,kind)
+ local m=actor(kind or "Vệ binh",pos,true)
  m.Humanoid.Died:Once(function()
   task.delay(.3,function() m:Destroy() end)
-  task.delay(6,function() if arena.Parent then spawnEnemy(pos) end end)
+  task.delay(6,function() if arena.Parent then spawnEnemy(pos,kind) end end)
  end)
 end
 for _,v in ipairs({Vector3.new(-90,3,-100),Vector3.new(90,3,-100),Vector3.new(0,3,-185)}) do spawnEnemy(v) end
+
+for _,x in ipairs({60,120,180}) do spawnEnemy(Vector3.new(x,3,106),"Hải tặc") end
+-- Session telemetry is separate from spendable inventory.
+local function counted(p,fruit)
+ local key=fruit and "VLSessionFruit" or "VLSessionChest"
+ p:SetAttribute(key,(p:GetAttribute(key) or 0)+1)
+ p:SetAttribute("VLSessionTotal",(p:GetAttribute("VLSessionTotal") or 0)+1)
+end
+local speedState={}
+local function speed(p,n)
+ if type(n)~="number" or not (n==0 or (n>=4 and n<=80)) then return end
+ local h=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+ if not h then return end
+ local state=speedState[p]
+ if not state or state.h~=h then state={h=h,original=h.WalkSpeed} end
+ if n==0 then h.WalkSpeed=state.original speedState[p]=nil
+ else speedState[p]=state h.WalkSpeed=n end
+end
+players.PlayerRemoving:Connect(function(p) speedState[p]=nil end)
 
 local respawnSeconds=10
 local active={}
@@ -89,6 +111,7 @@ claim=function(p,t)
  active[t]=nil
  t:Destroy()
  add(p,"VL"..data.kind,1)
+ counted(p,data.kind=="DevilFruit")
  add(p,"VLLoot",1)
  feedback(p,data.kind=="LootChest" and "+1 rương vàng" or "+1 trái hồi máu")
 end
@@ -107,7 +130,8 @@ local function use(p,h,action)
   feedback(p,"Hồi "..math.round(hp).." HP")
  end
 end
-remote.OnServerEvent:Connect(function(p,action,t)
+remote.OnServerEvent:Connect(function(p,action,t,enemyName)
+ if action=="SetSpeed" then speed(p,t) return end
  local model=p.Character
  local root=model and model:FindFirstChild("HumanoidRootPart")
  local human=model and model:FindFirstChildOfClass("Humanoid")
@@ -121,14 +145,14 @@ remote.OnServerEvent:Connect(function(p,action,t)
  if action=="Loot" then claim(p,t) return end
  local d=(root.Position-t:GetPivot().Position).Magnitude
  local q=p:GetAttribute("VLProgress")
- if action=="Quest" and t==npc and d<=7 then
-  if q==nil then p:SetAttribute("VLProgress",0)
-  elseif q>=3 then add(p,"VLCoins",100) add(p,"VLQuests",1) p:SetAttribute("VLProgress",nil) end
+ if action=="Quest" and (t==npc or t==guide) and t:GetAttribute("QuestEnemy")==enemyName and d<=7 then
+  if q==nil then p:SetAttribute("VLQuestEnemy",enemyName) p:SetAttribute("VLQuestGiver",t.Name) p:SetAttribute("VLProgress",0)
+  elseif q>=3 and p:GetAttribute("VLQuestEnemy")==enemyName then p:SetAttribute("VLQuestEnemy",nil) add(p,"VLCoins",100) add(p,"VLQuests",1) p:SetAttribute("VLProgress",nil) end
  elseif action=="Hit" and t:HasTag("FarmableEnemy") and d<=22 and t.Humanoid.Health>0 then
   t.Humanoid:TakeDamage(20)
   if t.Humanoid.Health<=0 then
    add(p,"VLKills",1)
-   if q and q<3 then add(p,"VLProgress",1) end
+   if q and q<3 and p:GetAttribute("VLQuestEnemy")==t.Name then add(p,"VLProgress",1) end
   end
  end
 end)

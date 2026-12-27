@@ -2,8 +2,11 @@ local collisions,requests,walk,jump={},{},{},{}
 local values={Speed=C.Speed[3],JumpHeight=C.JumpHeight[3],JumpPower=C.JumpPower[3]}
 local function jumpKey() return hum and hum.UseJumpPower and "JumpPower" or "JumpHeight" end
 local warned=false
+local sentAt=-1
+local pendingSpeed
 actions.Speed=function(v)
  warned=false
+ pendingSpeed=v and values.Speed or 0
  if not v then restore(walk) elseif hum then save(walk,hum,"WalkSpeed",values.Speed) end
 end
 local jumpMode
@@ -25,6 +28,10 @@ bind(run.PreSimulation,function()
  end
 end)
 local function checkSpeed()
+ if pendingSpeed and time()-sentAt>=.2 then
+  local link=channel()
+  if link then link:FireServer("SetSpeed",pendingSpeed) sentAt=time() pendingSpeed=nil end
+ end
  if hum and on.Speed and not warned and math.abs(hum.WalkSpeed-values.Speed)>.01 then
   warned=true
   notify("Game đã ghi đè WalkSpeed")

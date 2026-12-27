@@ -8,17 +8,23 @@ end
 local function enemies()
  local list={}
  for _,o in ipairs(tags:GetTagged("FarmableEnemy")) do
-  if available(o,"Farm") then table.insert(list,o) end
- end
- if #list==0 then
-  local folder=workspace:FindFirstChild(C.Folder)
-  if folder then
-   for _,o in ipairs(folder:GetChildren()) do
-    if available(o,"Farm") then table.insert(list,o) end
-   end
+  if available(o,"Farm") and (not body or (anchor(o).Position-body.Position).Magnitude<=C.ScanRadius) then
+   table.insert(list,o)
   end
  end
  return list
+end
+local function provider(name)
+ local nearestNPC,best=nil,math.huge
+ if not body then return nil end
+ for _,npc in ipairs(tags:GetTagged("VLQuestNPC")) do
+  local part=anchor(npc)
+  if part and npc:IsDescendantOf(workspace) and npc:GetAttribute("QuestEnemy")==name then
+   local d=(part.Position-body.Position).Magnitude
+   if d<best then nearestNPC,best=npc,d end
+  end
+ end
+ return nearestNPC
 end
 local skipUntil=setmetatable({},{__mode="k"})
 local attemptedAt
@@ -55,8 +61,10 @@ for _,mode in ipairs(modes) do
  actions[mode]=function(v)
   if v then
    if mode=="Quest" then
-    selected=questName(selected)
-    if not selected then notify("Chọn loại quái cho nhiệm vụ") return false end
+    local active=me:GetAttribute("VLQuestEnemy")
+    if not selected then notify("Chọn loại quái trước") return false end
+    if active and active~=selected then notify("Đang làm nhiệm vụ "..active) return false end
+    if not provider(selected) then notify("Không có NPC giao nhiệm vụ "..selected) return false end
    end
    if mode=="Farm" and not selected or mode=="Loot" and not next(chosen) then
     notify("Chọn mục tiêu trước") return false
@@ -96,22 +104,15 @@ local function auto(mode)
  local kind=mode
  if mode=="Quest" then
   kind=(q==nil or q>=3) and "Quest" or "Farm"
-  selected=questName(selected)
+  local active=me:GetAttribute("VLQuestEnemy")
+  if active and active~=selected then set(mode,false) notify("Nhiệm vụ khác • "..active) return end
  end
  local found
- if kind=="Quest" then
-  local best=math.huge
-  for _,npc in ipairs(tags:GetTagged("VLQuestNPC")) do
-   local part=anchor(npc)
-   if part and npc:IsDescendantOf(workspace) then
-    local d=(body.Position-part.Position).Magnitude
-    if d<best then found=npc best=d end
-   end
-  end
+ if kind=="Quest" then found=provider(selected)
  else found=nearest(kind,target) end
  if not found then
   if target then release() end
-  info.Text=kind=="Farm" and "Waiting for enemy to spawn" or kind=="Quest" and "Chờ NPC" or "Chờ vật phẩm • "..(me:GetAttribute("VLLoot") or 0).." đã nhặt"
+  info.Text=kind=="Farm" and "Chờ quái hồi sinh" or kind=="Quest" and "Chờ NPC" or "Chờ vật phẩm • "..(me:GetAttribute("VLSessionTotal") or 0).." đã nhặt"
   return
  end
  if found~=target then
@@ -125,15 +126,17 @@ local function auto(mode)
   return
  end
  local msg="Đang bay"
- if (kind=="Loot" and (anchor(found).Position-body.Position).Magnitude<4.9) or (drive.Position-body.Position).Magnitude<1 then
+ local distance=(body.Position-anchor(found).Position).Magnitude
+ if (kind=="Farm" and distance<=21.5 and body.Position.Y-anchor(found).Position.Y>=C.Above-2)
+  or (kind=="Loot" and distance<=5.4) or (kind=="Quest" and distance<=6.3) then
   if kind=="Farm" then msg=attackTarget(found)
   elseif kind=="Loot" then msg=collectLoot(found)
   else msg=interact("Quest",found,selected) end
  end
  if mode=="Quest" then
-  msg=(q==nil and "Nhận đơn" or q==3 and "Trả đơn" or q.."/3").." • "..(me:GetAttribute("VLCoins") or 0).." xu"
+  msg=(q==nil and "Nhận" or q>=3 and "Trả" or q.."/3").." • "..found.Name
  elseif mode=="Loot" then
-  msg=msg.." • "..(me:GetAttribute("VLLoot") or 0).." vật phẩm"
+  msg=msg.." • "..(me:GetAttribute("VLSessionTotal") or 0).." vật phẩm"
  elseif mode=="Farm" then
   msg=msg.." • "..(me:GetAttribute("VLKills") or 0).." hạ"
  end

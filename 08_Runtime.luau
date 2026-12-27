@@ -2,6 +2,7 @@ local stopped=false
 local function cleanup()
  if stopped then return end
  stopped=true
+ if on.Speed or pendingSpeed then local link=channel() if link then link:FireServer("SetSpeed",0) end end
  for _,conn in ipairs(connections) do conn:Disconnect() end
  table.clear(connections)
  drag=nil
@@ -22,7 +23,7 @@ local function tickMenu(dt)
  if elapsed<C.Interval then return end
  elapsed=0
  if untilTime>0 and time()>untilTime then note.Text="" untilTime=0 end
- sync() checkSpeed()
+ sync() checkSpeed() scanOpenMenu()
  if on.Farm then auto("Farm") elseif on.Quest then auto("Quest") elseif on.Loot then auto("Loot") end
  if on.ESP then updatePlayers() end
 end

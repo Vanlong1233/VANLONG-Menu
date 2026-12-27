@@ -22,7 +22,7 @@ end
 local view=make("Frame",root,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1})
 local panel=widget("Frame",view,0,0,400,352,bg)
 local scale=make("UIScale",panel,{Scale=1})
-local title=widget("TextLabel",panel,12,5,265,42,nil,"VANLONG    /    UTILITIES     3.2")
+local title=widget("TextLabel",panel,12,5,265,42,nil,"VANLONG    /    UTILITIES     3.3")
 title.TextColor3=mint title.Active=true
 local function place(x,y)
  local size=view.AbsoluteSize
@@ -70,7 +70,7 @@ local function page(i)
  popup.Visible=false
  for n,p in ipairs(pages) do p.Visible=n==i paint(tabs[n],i==n) end
 end
-for i,name in ipairs({"Nhân vật","Tự động","Hiển thị","Túi đồ"}) do
+for i,name in ipairs({"Nhân vật","Tự động","Hiển thị","Loot phiên"}) do
  pages[i]=widget("Frame",panel,12,100,376,208)
  tabs[i]=button(panel,12+(i-1)*95,52,91,39,name,function() page(i) end)
 end
@@ -129,38 +129,64 @@ switch(3,"ESP","Player ESP",0,108,376) switch(3,"Opposing","Chỉ hiện đối 
 status={}
 local search=widget("TextBox",popup,9,7,285,39,bg,"")
 search.PlaceholderText="Tìm theo tên…" search.ClearTextOnFocus=false
-button(popup,300,7,72,39,"Xong",function() popup.Visible=false end)
+button(popup,300,7,72,39,"Xong",function()
+ popup.Visible=false
+ if on.Loot and not next(chosen) then set("Loot",false) end
+end)
 local list=widget("ScrollingFrame",popup,8,52,364,150)
 list.ScrollBarThickness=5
 local modeNow,options=nil,{}
 local choices={}
-local function rebuild()
- for _,o in ipairs(options) do o:Destroy() end
- table.clear(options)
+local signature=""
+local lastScan=0
+local function rebuild(passive)
+
  local names,seen={},{}
  if modeNow=="Farm" then
-  for _,o in ipairs(enemies()) do if not seen[o.Name] then seen[o.Name]=true table.insert(names,o.Name) end end
+  for _,o in ipairs(enemies()) do
+   local d=body and math.round((body.Position-anchor(o).Position).Magnitude) or 0
+   if not seen[o.Name] then seen[o.Name]={count=0,d=d} table.insert(names,o.Name) end
+   local entry=seen[o.Name] entry.count+=1 entry.d=math.min(entry.d,d)
+  end
  else names=table.clone(C.Loot) end
- table.sort(names)
+ if modeNow=="Farm" then table.sort(names,function(a,b) return seen[a].d<seen[b].d end) else table.sort(names) end
+ local parts={modeNow or "",search.Text}
+ for _,name in ipairs(names) do
+  local entry=seen[name]
+  table.insert(parts,name..(entry and (":"..entry.count..":"..entry.d..":"..tostring(provider(name)~=nil)) or ""))
+ end
+ local hash=table.concat(parts,"|")
+ if passive==true and signature==hash then return end
+ signature=hash
+ local scroll=list.CanvasPosition
+ for _,o in ipairs(options) do o:Destroy() end
+ table.clear(options)
  for _,name in ipairs(names) do
   if string.find(string.lower(name),string.lower(search.Text),1,true) then
-   local b=widget("TextButton",list,0,#options*44,353,40,bg,name)
+   local entry=seen[name]
+   local caption=entry and (name.."  ×"..entry.count.."  •  "..entry.d.." stud"..(provider(name) and "  •  Quest" or "")) or (name=="LootChest" and "Rương • LootChest" or name=="DevilFruit" and "Trái • DevilFruit" or name)
+   local b=widget("TextButton",list,0,#options*44,353,40,bg,caption)
    paint(b,modeNow=="Farm" and selected==name or modeNow=="Loot" and chosen[name])
    table.insert(options,b)
    b.Activated:Connect(function()
-    if modeNow=="Farm" then selected=name popup.Visible=false
+    if modeNow=="Farm" then
+     if on.Quest and name~=selected then set("Quest",false) end
+     selected=name popup.Visible=false
     else
      chosen[name]=not chosen[name] or nil
      paint(b,chosen[name])
-     if on.Loot and not next(chosen) then set("Loot",false) end
+     if on.Loot and not next(chosen) then release() end
     end
     refresh()
    end)
   end
  end
  list.CanvasSize=px(0,#options*44)
- list.CanvasPosition=Vector2.new(0,0)
- if #options==0 then notify("Không tìm thấy mục tiêu") end
+ list.CanvasPosition=passive==true and scroll or Vector2.new(0,0)
+ if #options==0 and passive~=true then notify("Không tìm thấy mục tiêu") end
+end
+local function scanOpenMenu()
+ if popup.Visible and panel.Visible and modeNow=="Farm" and time()-lastScan>=1 then lastScan=time() rebuild(true) end
 end
 bind(search:GetPropertyChangedSignal("Text"),rebuild)
 for i,mode in ipairs({"Farm","Loot"}) do
@@ -187,24 +213,20 @@ purse.TextColor3=mint
 local chestCount=widget("TextLabel",pages[4],0,55,176,46,nil,"")
 local fruitCount=widget("TextLabel",pages[4],0,110,176,46,nil,"")
 local function drawBag()
- local function count(k) return me:GetAttribute("VL"..k) or 0 end
- purse.Text=count("Coins").." xu     •     Đã nhặt "..count("Loot").." vật phẩm"
- chestCount.Text="Rương vàng   × "..count("LootChest")
- fruitCount.Text="Trái hồi máu   × "..count("DevilFruit")
+ local function count(k) return me:GetAttribute("VLSession"..k) or 0 end
+ purse.Text="Đã nhặt trong phiên   •   "..count("Total")
+ chestCount.Text="Rương   × "..count("Chest")
+ fruitCount.Text="Trái   × "..count("Fruit")
 end
-local function useItem(action)
- local link=channel()
- if link then link:FireServer(action) else notify("Thiếu kết nối máy chủ") end
-end
-button(pages[4],179,55,197,46,"Mở rương   +25 xu",function() useItem("Open") end)
-button(pages[4],179,110,197,46,"Dùng trái   +30 HP",function() useItem("Eat") end)
-widget("TextLabel",pages[4],0,162,376,41,nil,"Túi đồ chỉ lưu trong phiên chơi.").TextColor3=muted
+widget("TextLabel",pages[4],175,55,200,46,nil,"LootChest").TextColor3=mint
+widget("TextLabel",pages[4],175,110,200,46,nil,"DevilFruit").TextColor3=mint
+widget("TextLabel",pages[4],0,162,376,41,nil,"Chỉ tính lượt máy chủ xác nhận trong phiên.").TextColor3=muted
 local function attachFeedback(link)
  if (link.Name=="VLTrainingAction" or link.Name=="VLLiveAction") and link:IsA("RemoteEvent") then bind(link.OnClientEvent,notify) end
 end
 local storage=game:GetService("ReplicatedStorage")
 bind(storage.ChildAdded,attachFeedback)
 for _,link in ipairs(storage:GetChildren()) do attachFeedback(link) end
-for _,k in ipairs({"VLCoins","VLLoot","VLLootChest","VLDevilFruit"}) do bind(me:GetAttributeChangedSignal(k),drawBag) end
+for _,k in ipairs({"VLSessionChest","VLSessionFruit","VLSessionTotal"}) do bind(me:GetAttributeChangedSignal(k),drawBag) end
 drawBag()
 page(1) refresh()

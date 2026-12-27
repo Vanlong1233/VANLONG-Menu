@@ -1,7 +1,7 @@
 -- 01_Config.luau
 local C={
- Key=Enum.KeyCode.RightShift, Speed={4,80,24}, JumpPower={10,150,65}, JumpHeight={2,35,12},
- Above=15, Side=11, Stop=3, Rate=115, Interval=.25, Folder="Enemies", Loot={"LootChest","DevilFruit"},
+ Key=Enum.KeyCode.RightShift, Speed={4,80,36}, JumpPower={10,150,65}, JumpHeight={2,35,12},
+ Above=15, Side=11, Stop=3, Rate=155, ScanRadius=1500, Interval=.25, Folder="Enemies", Loot={"LootChest","DevilFruit"},
  Outline=Color3.fromRGB(255,165,92), Health=Color3.fromRGB(70,235,167),
  Names=true, HP=true, Distance=true, Opposing=false,
  Brightness=2.4, Ambient=Color3.fromRGB(150,150,165), Exposure=.2,
@@ -12,18 +12,11 @@ local function channel()
  local storage=game:GetService("ReplicatedStorage")
  return storage:FindFirstChild("VLLiveAction") or storage:FindFirstChild("VLTrainingAction")
 end
-local function questName(name)
- local r=channel()
- if not r then return nil end
- if r.Name=="VLTrainingAction" then return "Vệ binh" end
- local fixed=r:GetAttribute("QuestEnemy")
- return game:GetService("Players").LocalPlayer:GetAttribute("VLQuestEnemy") or (fixed and fixed~="" and fixed) or name
-end
 local function interact(kind,t,name)
  local remote=channel()
  if not remote then return "Cần cài VanLongLive trên máy chủ" end
  remote:FireServer(kind,t,name)
- if kind=="Hit" then return "Đang đánh • "..math.ceil(t.Humanoid.Health).." HP" end
+ if kind=="Hit" then return "Tấn công • "..math.ceil(t.Humanoid.Health).." HP" end
  return kind=="Loot" and "Chờ máy chủ" or "Đang gặp NPC"
 end
 local function attackTarget(t) return interact("Hit",t) end
@@ -130,8 +123,11 @@ local collisions,requests,walk,jump={},{},{},{}
 local values={Speed=C.Speed[3],JumpHeight=C.JumpHeight[3],JumpPower=C.JumpPower[3]}
 local function jumpKey() return hum and hum.UseJumpPower and "JumpPower" or "JumpHeight" end
 local warned=false
+local sentAt=-1
+local pendingSpeed
 actions.Speed=function(v)
  warned=false
+ pendingSpeed=v and values.Speed or 0
  if not v then restore(walk) elseif hum then save(walk,hum,"WalkSpeed",values.Speed) end
 end
 local jumpMode
@@ -153,6 +149,10 @@ bind(run.PreSimulation,function()
  end
 end)
 local function checkSpeed()
+ if pendingSpeed and time()-sentAt>=.2 then
+  local link=channel()
+  if link then link:FireServer("SetSpeed",pendingSpeed) sentAt=time() pendingSpeed=nil end
+ end
  if hum and on.Speed and not warned and math.abs(hum.WalkSpeed-values.Speed)>.01 then
   warned=true
   notify("Game đã ghi đè WalkSpeed")
@@ -171,17 +171,23 @@ end
 local function enemies()
  local list={}
  for _,o in ipairs(tags:GetTagged("FarmableEnemy")) do
-  if available(o,"Farm") then table.insert(list,o) end
- end
- if #list==0 then
-  local folder=workspace:FindFirstChild(C.Folder)
-  if folder then
-   for _,o in ipairs(folder:GetChildren()) do
-    if available(o,"Farm") then table.insert(list,o) end
-   end
+  if available(o,"Farm") and (not body or (anchor(o).Position-body.Position).Magnitude<=C.ScanRadius) then
+   table.insert(list,o)
   end
  end
  return list
+end
+local function provider(name)
+ local nearestNPC,best=nil,math.huge
+ if not body then return nil end
+ for _,npc in ipairs(tags:GetTagged("VLQuestNPC")) do
+  local part=anchor(npc)
+  if part and npc:IsDescendantOf(workspace) and npc:GetAttribute("QuestEnemy")==name then
+   local d=(part.Position-body.Position).Magnitude
+   if d<best then nearestNPC,best=npc,d end
+  end
+ end
+ return nearestNPC
 end
 local skipUntil=setmetatable({},{__mode="k"})
 local attemptedAt
@@ -218,8 +224,10 @@ for _,mode in ipairs(modes) do
  actions[mode]=function(v)
   if v then
    if mode=="Quest" then
-    selected=questName(selected)
-    if not selected then notify("Chọn loại quái cho nhiệm vụ") return false end
+    local active=me:GetAttribute("VLQuestEnemy")
+    if not selected then notify("Chọn loại quái trước") return false end
+    if active and active~=selected then notify("Đang làm nhiệm vụ "..active) return false end
+    if not provider(selected) then notify("Không có NPC giao nhiệm vụ "..selected) return false end
    end
    if mode=="Farm" and not selected or mode=="Loot" and not next(chosen) then
     notify("Chọn mục tiêu trước") return false
@@ -259,22 +267,15 @@ local function auto(mode)
  local kind=mode
  if mode=="Quest" then
   kind=(q==nil or q>=3) and "Quest" or "Farm"
-  selected=questName(selected)
+  local active=me:GetAttribute("VLQuestEnemy")
+  if active and active~=selected then set(mode,false) notify("Nhiệm vụ khác • "..active) return end
  end
  local found
- if kind=="Quest" then
-  local best=math.huge
-  for _,npc in ipairs(tags:GetTagged("VLQuestNPC")) do
-   local part=anchor(npc)
-   if part and npc:IsDescendantOf(workspace) then
-    local d=(body.Position-part.Position).Magnitude
-    if d<best then found=npc best=d end
-   end
-  end
+ if kind=="Quest" then found=provider(selected)
  else found=nearest(kind,target) end
  if not found then
   if target then release() end
-  info.Text=kind=="Farm" and "Waiting for enemy to spawn" or kind=="Quest" and "Chờ NPC" or "Chờ vật phẩm • "..(me:GetAttribute("VLLoot") or 0).." đã nhặt"
+  info.Text=kind=="Farm" and "Chờ quái hồi sinh" or kind=="Quest" and "Chờ NPC" or "Chờ vật phẩm • "..(me:GetAttribute("VLSessionTotal") or 0).." đã nhặt"
   return
  end
  if found~=target then
@@ -288,15 +289,17 @@ local function auto(mode)
   return
  end
  local msg="Đang bay"
- if (kind=="Loot" and (anchor(found).Position-body.Position).Magnitude<4.9) or (drive.Position-body.Position).Magnitude<1 then
+ local distance=(body.Position-anchor(found).Position).Magnitude
+ if (kind=="Farm" and distance<=21.5 and body.Position.Y-anchor(found).Position.Y>=C.Above-2)
+  or (kind=="Loot" and distance<=5.4) or (kind=="Quest" and distance<=6.3) then
   if kind=="Farm" then msg=attackTarget(found)
   elseif kind=="Loot" then msg=collectLoot(found)
   else msg=interact("Quest",found,selected) end
  end
  if mode=="Quest" then
-  msg=(q==nil and "Nhận đơn" or q==3 and "Trả đơn" or q.."/3").." • "..(me:GetAttribute("VLCoins") or 0).." xu"
+  msg=(q==nil and "Nhận" or q>=3 and "Trả" or q.."/3").." • "..found.Name
  elseif mode=="Loot" then
-  msg=msg.." • "..(me:GetAttribute("VLLoot") or 0).." vật phẩm"
+  msg=msg.." • "..(me:GetAttribute("VLSessionTotal") or 0).." vật phẩm"
  elseif mode=="Farm" then
   msg=msg.." • "..(me:GetAttribute("VLKills") or 0).." hạ"
  end
@@ -378,7 +381,7 @@ end
 local view=make("Frame",root,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1})
 local panel=widget("Frame",view,0,0,400,352,bg)
 local scale=make("UIScale",panel,{Scale=1})
-local title=widget("TextLabel",panel,12,5,265,42,nil,"VANLONG    /    UTILITIES     3.2")
+local title=widget("TextLabel",panel,12,5,265,42,nil,"VANLONG    /    UTILITIES     3.3")
 title.TextColor3=mint title.Active=true
 local function place(x,y)
  local size=view.AbsoluteSize
@@ -426,7 +429,7 @@ local function page(i)
  popup.Visible=false
  for n,p in ipairs(pages) do p.Visible=n==i paint(tabs[n],i==n) end
 end
-for i,name in ipairs({"Nhân vật","Tự động","Hiển thị","Túi đồ"}) do
+for i,name in ipairs({"Nhân vật","Tự động","Hiển thị","Loot phiên"}) do
  pages[i]=widget("Frame",panel,12,100,376,208)
  tabs[i]=button(panel,12+(i-1)*95,52,91,39,name,function() page(i) end)
 end
@@ -485,38 +488,64 @@ switch(3,"ESP","Player ESP",0,108,376) switch(3,"Opposing","Chỉ hiện đối 
 status={}
 local search=widget("TextBox",popup,9,7,285,39,bg,"")
 search.PlaceholderText="Tìm theo tên…" search.ClearTextOnFocus=false
-button(popup,300,7,72,39,"Xong",function() popup.Visible=false end)
+button(popup,300,7,72,39,"Xong",function()
+ popup.Visible=false
+ if on.Loot and not next(chosen) then set("Loot",false) end
+end)
 local list=widget("ScrollingFrame",popup,8,52,364,150)
 list.ScrollBarThickness=5
 local modeNow,options=nil,{}
 local choices={}
-local function rebuild()
- for _,o in ipairs(options) do o:Destroy() end
- table.clear(options)
+local signature=""
+local lastScan=0
+local function rebuild(passive)
+
  local names,seen={},{}
  if modeNow=="Farm" then
-  for _,o in ipairs(enemies()) do if not seen[o.Name] then seen[o.Name]=true table.insert(names,o.Name) end end
+  for _,o in ipairs(enemies()) do
+   local d=body and math.round((body.Position-anchor(o).Position).Magnitude) or 0
+   if not seen[o.Name] then seen[o.Name]={count=0,d=d} table.insert(names,o.Name) end
+   local entry=seen[o.Name] entry.count+=1 entry.d=math.min(entry.d,d)
+  end
  else names=table.clone(C.Loot) end
- table.sort(names)
+ if modeNow=="Farm" then table.sort(names,function(a,b) return seen[a].d<seen[b].d end) else table.sort(names) end
+ local parts={modeNow or "",search.Text}
+ for _,name in ipairs(names) do
+  local entry=seen[name]
+  table.insert(parts,name..(entry and (":"..entry.count..":"..entry.d..":"..tostring(provider(name)~=nil)) or ""))
+ end
+ local hash=table.concat(parts,"|")
+ if passive==true and signature==hash then return end
+ signature=hash
+ local scroll=list.CanvasPosition
+ for _,o in ipairs(options) do o:Destroy() end
+ table.clear(options)
  for _,name in ipairs(names) do
   if string.find(string.lower(name),string.lower(search.Text),1,true) then
-   local b=widget("TextButton",list,0,#options*44,353,40,bg,name)
+   local entry=seen[name]
+   local caption=entry and (name.."  ×"..entry.count.."  •  "..entry.d.." stud"..(provider(name) and "  •  Quest" or "")) or (name=="LootChest" and "Rương • LootChest" or name=="DevilFruit" and "Trái • DevilFruit" or name)
+   local b=widget("TextButton",list,0,#options*44,353,40,bg,caption)
    paint(b,modeNow=="Farm" and selected==name or modeNow=="Loot" and chosen[name])
    table.insert(options,b)
    b.Activated:Connect(function()
-    if modeNow=="Farm" then selected=name popup.Visible=false
+    if modeNow=="Farm" then
+     if on.Quest and name~=selected then set("Quest",false) end
+     selected=name popup.Visible=false
     else
      chosen[name]=not chosen[name] or nil
      paint(b,chosen[name])
-     if on.Loot and not next(chosen) then set("Loot",false) end
+     if on.Loot and not next(chosen) then release() end
     end
     refresh()
    end)
   end
  end
  list.CanvasSize=px(0,#options*44)
- list.CanvasPosition=Vector2.new(0,0)
- if #options==0 then notify("Không tìm thấy mục tiêu") end
+ list.CanvasPosition=passive==true and scroll or Vector2.new(0,0)
+ if #options==0 and passive~=true then notify("Không tìm thấy mục tiêu") end
+end
+local function scanOpenMenu()
+ if popup.Visible and panel.Visible and modeNow=="Farm" and time()-lastScan>=1 then lastScan=time() rebuild(true) end
 end
 bind(search:GetPropertyChangedSignal("Text"),rebuild)
 for i,mode in ipairs({"Farm","Loot"}) do
@@ -543,25 +572,21 @@ purse.TextColor3=mint
 local chestCount=widget("TextLabel",pages[4],0,55,176,46,nil,"")
 local fruitCount=widget("TextLabel",pages[4],0,110,176,46,nil,"")
 local function drawBag()
- local function count(k) return me:GetAttribute("VL"..k) or 0 end
- purse.Text=count("Coins").." xu     •     Đã nhặt "..count("Loot").." vật phẩm"
- chestCount.Text="Rương vàng   × "..count("LootChest")
- fruitCount.Text="Trái hồi máu   × "..count("DevilFruit")
+ local function count(k) return me:GetAttribute("VLSession"..k) or 0 end
+ purse.Text="Đã nhặt trong phiên   •   "..count("Total")
+ chestCount.Text="Rương   × "..count("Chest")
+ fruitCount.Text="Trái   × "..count("Fruit")
 end
-local function useItem(action)
- local link=channel()
- if link then link:FireServer(action) else notify("Thiếu kết nối máy chủ") end
-end
-button(pages[4],179,55,197,46,"Mở rương   +25 xu",function() useItem("Open") end)
-button(pages[4],179,110,197,46,"Dùng trái   +30 HP",function() useItem("Eat") end)
-widget("TextLabel",pages[4],0,162,376,41,nil,"Túi đồ chỉ lưu trong phiên chơi.").TextColor3=muted
+widget("TextLabel",pages[4],175,55,200,46,nil,"LootChest").TextColor3=mint
+widget("TextLabel",pages[4],175,110,200,46,nil,"DevilFruit").TextColor3=mint
+widget("TextLabel",pages[4],0,162,376,41,nil,"Chỉ tính lượt máy chủ xác nhận trong phiên.").TextColor3=muted
 local function attachFeedback(link)
  if (link.Name=="VLTrainingAction" or link.Name=="VLLiveAction") and link:IsA("RemoteEvent") then bind(link.OnClientEvent,notify) end
 end
 local storage=game:GetService("ReplicatedStorage")
 bind(storage.ChildAdded,attachFeedback)
 for _,link in ipairs(storage:GetChildren()) do attachFeedback(link) end
-for _,k in ipairs({"VLCoins","VLLoot","VLLootChest","VLDevilFruit"}) do bind(me:GetAttributeChangedSignal(k),drawBag) end
+for _,k in ipairs({"VLSessionChest","VLSessionFruit","VLSessionTotal"}) do bind(me:GetAttributeChangedSignal(k),drawBag) end
 drawBag()
 page(1) refresh()
 
@@ -570,6 +595,7 @@ local stopped=false
 local function cleanup()
  if stopped then return end
  stopped=true
+ if on.Speed or pendingSpeed then local link=channel() if link then link:FireServer("SetSpeed",0) end end
  for _,conn in ipairs(connections) do conn:Disconnect() end
  table.clear(connections)
  drag=nil
@@ -590,7 +616,7 @@ local function tickMenu(dt)
  if elapsed<C.Interval then return end
  elapsed=0
  if untilTime>0 and time()>untilTime then note.Text="" untilTime=0 end
- sync() checkSpeed()
+ sync() checkSpeed() scanOpenMenu()
  if on.Farm then auto("Farm") elseif on.Quest then auto("Quest") elseif on.Loot then auto("Loot") end
  if on.ESP then updatePlayers() end
 end

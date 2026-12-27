@@ -1,82 +1,30 @@
-# VANLONG Menu 3.2
+# VANLONG Menu 3.3
 
-## Game đã đăng trên Roblox
+## Chạy thử
 
-Chèn **VanLongLive.rbxmx** vào ServerScriptService của game và phát hành phiên bản đã thay đổi. Model gồm Script VanLongLive và LocalScript VanLong bên trong. Không cài thêm bản demo hoặc LocalScript thứ hai. Khi chơi bằng Roblox Player, máy chủ cấp menu cho chủ game cá nhân. Với game nhóm, thêm UserId của quản trị viên vào bảng admins trong Script. Không cần bật HTTP hay LoadStringEnabled.
+Mở VanLong.rbxlx bằng Roblox Studio, bấm F5 và chọn Tự động. Bấm Chọn quái, tìm theo tên rồi chọn Hải tặc hoặc Vệ binh. Bật Auto Farm để tự đánh hoặc Auto Quest để nhận nhiệm vụ, đánh và trả nhiệm vụ. Auto Loot dùng bộ lọc trái và rương. Chọn Xong khi đã đặt bộ lọc. Ba chế độ thay thế nhau. Shift phải thu nhỏ hoặc mở lại menu.
 
-Bản Live không tạo bản đồ hay NPC. Gắn tag bằng Properties > Tags trên từng đối tượng. Nhân vật địch là Model có Humanoid và HumanoidRootPart. Với rương, trái và NPC có thể dùng Part hoặc Model có PrimaryPart.
+Loot phiên chỉ đếm các lượt máy chủ đã xác nhận cho người chơi từ khi vào server, riêng rương và trái. Bộ đếm không phải số dư tài khoản. Nhân vật hồi sinh vẫn giữ số đếm. Đổi server hoặc vào lại bắt đầu từ 0.
 
-| Tag mục tiêu | Chức năng |
-|---|---|
-| FarmableEnemy | Quái có thể đánh |
-| VLQuestNPC | NPC nhận và trả nhiệm vụ |
-| LootChest | Rương |
-| DevilFruit | Trái |
+## Cài bản Live
 
-**Tích hợp mặc định** — Chỉ thêm tag VLManaged cho từng đối tượng muốn giao cho hệ thống này quản lý. Hệ thống trừ 20 HP mỗi đòn, tiêu thụ vật phẩm bằng Destroy, cộng vào túi riêng trong phiên, thưởng 100 xu cho 3 quái đúng tên. Chọn loại quái trước khi bật Auto Quest. Game tự quản lý hồi sinh quái và sinh vật phẩm. Không gắn VLManaged lên nội dung đã có hệ thống thưởng riêng.
+Chèn VanLongLive.rbxmx vào ServerScriptService của game và phát hành lại sau khi tích hợp. Gói chứa Live.server.luau và một LocalScript VanLong. Không cài thêm demo, main.lua hoặc bản Live cũ. Mặc định chỉ chủ game cá nhân được sử dụng. Với game nhóm, điền UserId được phép vào bảng admins. Không cần HTTP hoặc LoadStringEnabled.
 
-**Dùng kinh tế và nhiệm vụ sẵn có** — Tạo BindableFunction tên GameAction dưới Script VanLongLive và kết nối OnInvoke từ mã máy chủ của game. Hàm nhận player, action, target, enemyName và có thể trả về thông báo dạng chuỗi. Máy chủ kiểm tra quyền, khoảng cách và tag trước khi gọi. Các action gồm Hit, Loot, Quest, Open, Eat. Với hai action cuối target là nil. Mã game tự xác nhận mục tiêu, kiểm tra nhiệm vụ, chống nhận trùng, trao thưởng và đồng bộ các thuộc tính VLProgress (nil khi chưa nhận, 0–3 khi đang làm), VLQuestEnemy, VLCoins, VLLoot, VLLootChest, VLDevilFruit, VLKills. Khi có GameAction, logic mặc định nhường toàn bộ thao tác cho mã game. Điều chỉnh cách lọc mục tiêu và khoảng cách theo thiết kế game. Các quyền di chuyển của game vẫn áp dụng.
+### Nhận diện trên máy chủ
 
-## Bản demo Studio riêng
+- Chế độ mặc định chỉ xử lý đối tượng được chủ game gắn tag VLManaged. Thêm tag khi cấu trúc đối tượng đã sẵn sàng. Dùng Model có Humanoid và HumanoidRootPart cho quái. Hệ thống thêm FarmableEnemy. Danh sách quét quái còn sống trong phạm vi 1.500 stud, theo dữ liệu đã tải trên máy khách.
+- NPC cần thuộc tính chuỗi QuestEnemy trên Model hoặc ProximityPrompt con, kể cả khi tương tác đang ẩn. Giá trị phải trùng tên Model quái. Mỗi NPC cung cấp một loại nhiệm vụ. Máy chủ cấp tag VLQuestNPC và kiểm tra lại khi nhận hoặc trả. Khi có nhiệm vụ đang làm, hoàn thành nhiệm vụ đó trước khi đổi loại.
+- Vật phẩm là Part hoặc Model có PrimaryPart. Máy chủ đọc LootType hoặc tên chứa Chest, Rương, Fruit, Trái. Nên dùng tag rõ ràng LootChest, DevilFruit khi tên đặc biệt. Không gắn VLManaged vào vật phẩm do hệ thống khác kiểm soát. Hệ thống mặc định xóa vật phẩm được nhặt, gây 20 sát thương mỗi đòn và cộng 100 xu nội bộ sau 3 mạng. Game quản lý sinh lại đối tượng.
+- Tốc độ bay mặc định 155 stud/s, đi bộ mặc định 36 khi bật. Khi tắt trả về tốc độ trước đó. Script di chuyển khác vẫn có thể thay đổi tốc độ. Phối hợp qua bộ điều khiển di chuyển của game nếu có.
 
+### Kết nối game có sẵn
 
-## Auto Loot và túi đồ
+Đặt BindableFunction GameAction làm con của VanLongLive. Gán OnInvoke từ mã máy chủ. Hệ thống hỗ trợ quét thêm đối tượng trực tiếp trong Workspace.Enemies, Workspace.Loot, Workspace.QuestNPCs khi có GameAction. Cũng có thể gắn các tag mục tiêu rõ ràng mà không cần VLManaged. Cần cung cấp QuestEnemy. Không tự truy cập logic nhiệm vụ riêng của game.
 
-Vào Tự động, chọn LootChest (rương vàng) và/hoặc DevilFruit (trái hồi máu), bấm Xong rồi bật Auto Loot. Có thể đến gần vật phẩm và dùng nút Nhặt. Máy chủ kiểm tra khoảng cách tối đa 6 stud, chỉ trao một lần cho mỗi vật phẩm. Hai rương và hai trái xuất hiện lại sau 10 giây. Tab Túi đồ cho phép mở mỗi rương lấy 25 xu hoặc dùng một trái hồi tối đa 30 HP. Khi đầy máu, trái được giữ lại. Túi tồn tại qua hồi sinh và hết khi rời phiên.
+GameAction nhận player, action, target, enemyName. Máy chủ kiểm tra quyền, khoảng cách và tag trước khi gọi. Trong callback kiểm tra quyền nhận, chống trùng, xác nhận sát thương và trao vật phẩm theo hệ thống của game. Trả về thông báo dạng chuỗi và giá trị boolean thứ hai bằng true chỉ khi Loot thực sự được trao. Không dùng true khi thất bại. Hit cập nhật máu Humanoid và VLKills. Quest cập nhật thuộc tính người chơi VLQuestEnemy và VLProgress (nil trước khi nhận, 0–3 khi làm, nil sau khi trả). Với tích hợp cũ Open và Eat, xác nhận quyền sử dụng trên máy chủ. Giao diện 3.3 không gửi hai thao tác này.
 
-## Khu thử trong Roblox Studio
+## Mã nguồn
 
-Mở VanLong.rbxlx và nhấn F5. Trong tab Tự động, chọn Vệ binh rồi bật Auto Farm, hoặc bật Auto Quest trực tiếp. Auto Quest tự đến NPC, nhận nhiệm vụ hạ 3 Vệ binh, quay về lấy 100 xu rồi lặp lại. Chọn LootChest và DevilFruit trước khi bật Auto Loot. Mỗi lần chỉ chạy một trong ba chế độ. Xu và tiến độ chỉ tồn tại trong phiên.
+01_Config đến 08_Runtime là tám phần của LocalScript. Dùng Node.js chạy node build.mjs để tạo main.lua, VanLong.rbxmx (client), VanLongLive.rbxmx (gói Live) và VanLong.rbxlx (demo Studio dùng Arena.server.luau). Chạy npm install --no-save luau-web@1.5.1 rồi node test.mjs để thử mô phỏng. Luôn thử trong place riêng trước khi phát hành.
 
-Khi dùng với place trống khác, cài VanLong.rbxmx vào StarterPlayer > StarterPlayerScripts và tạo Script VLArena trong ServerScriptService với nội dung Arena.server.luau. Cần nền ngang Y=0 quanh điểm gốc. Khu thử chỉ sinh ra khi Play trong Studio. Script máy chủ quản lý quái, tầm đánh 8 stud, thời gian hồi sinh, vật phẩm, nhiệm vụ và xác nhận từng thao tác qua VLTrainingAction. Chỉ main.lua sẽ không tạo ra hệ thống chiến đấu. Không dùng loadstring trong LocalScript.
-
-Bay bằng AlignPosition và AlignOrientation ở tốc độ đặt 115 stud/s, độ cao đặt 15 stud trên tâm quái. Đổi Rate, Side và Above ở 01_Config.luau. Tầm đánh của người chơi trong khu thử là 22 stud. Đặt độ cao lớn hơn tầm này sẽ không đánh được. Thử nghiệm dành cho bản đồ mở, không xử lý tìm đường trong nhà.
-
-Kéo tiêu đề để di chuyển, nhấn Shift phải hoặc nút VL để mở lại sau khi thu nhỏ. Dấu × tắt đến lần chơi tiếp theo.
-
-## Cấu trúc và build
-
-| Tệp | Nhiệm vụ |
-|---|---|
-| 01_Config.luau | Thông số, tag, phím, màu và hàm tích hợp |
-| 02_Core.luau | Dịch vụ, kết nối, lưu và khôi phục thuộc tính |
-| 03_Lighting.luau | Fix Lag theo lô và Full Bright |
-| 04_Character.luau | Tốc độ, nhảy, yêu cầu Noclip dùng chung |
-| 05_Targets.luau | Lọc tag, chọn mục tiêu, di chuyển và hồi sinh |
-| 06_Players.luau | ESP, lọc đội, máu và khoảng cách |
-| 07_Interface.luau | Tab, kéo thả, thanh trượt và tìm kiếm |
-| 08_Runtime.luau | Nhịp cập nhật và dọn dẹp |
-| build.mjs | Ghép 8 phần theo thứ tự số và tạo main.lua, VanLong.rbxlx, VanLong.rbxmx |
-| test.mjs | Kiểm thử logic trong Luau với dịch vụ Roblox mô phỏng |
-
-Chạy trong thư mục chứa source với Node.js. Lệnh build chỉ cần Node. Hai lệnh sau dùng để kiểm thử.
-
-~~~sh
-node build.mjs
-npm install --no-save luau-web@1.5.1
-node test.mjs
-~~~
-
-Sửa các tệp đánh số rồi build lại. Thay đổi trực tiếp ở ba tệp đầu ra sẽ mất khi build.
-
-## Gắn mục tiêu
-
-Trong Studio, chọn đối tượng trong Explorer, mở Properties > Tags và thêm đúng tên tag. CollectionService đọc các tag này.
-
-- Gắn FarmableEnemy lên Model có Humanoid sống và HumanoidRootPart hoặc PrimaryPart. Tên Model là loại quái. Khi không có quái hợp lệ mang tag, menu tìm Model con trực tiếp của Workspace.Enemies.
-- Gắn LootChest hoặc DevilFruit vào Part hay Model trong Workspace. Nên đặt PrimaryPart. Có thể bổ sung tag trong C.Loot. Mở lại danh sách để cập nhật loại quái mới.
-- VLDecor chỉ dành cho Part trang trí và decal con. Fix Lag giản lược vật liệu ở các phần này. Nên tắt Fix Lag nếu hiệu ứng môi trường báo hiệu nguy hiểm.
-- Chọn mục tiêu trước khi bật tự động. Ba chế độ loại trừ nhau. AlignPosition giữ vị trí khi tới đích. Tắt chế độ để di chuyển tự do. Noclip thủ công có thể làm nhân vật rơi xuyên sàn.
-
-## Kiểm tra trong Studio
-
-- [ ] Thử Play, kéo menu, thu nhỏ, mở lại và tìm kiếm trên Device Emulator.
-- [ ] Đổi tốc độ, nhảy, Reset Character rồi tắt tính năng và đối chiếu giá trị gốc.
-- [ ] Chọn Vệ binh, bật Farm. Đặt Health về 0 hoặc xóa mục tiêu và kiểm tra chuyển sang con còn sống.
-- [ ] Bật Loot khi Farm chạy. Kiểm tra Farm tắt. Xóa vật phẩm như khi người khác nhặt và quan sát chuyển mục tiêu hoặc trạng thái chờ.
-- [ ] Bật Noclip thủ công cùng Farm, tắt Farm trước rồi tắt Noclip. Kiểm tra CanCollide từng phần nhân vật.
-- [ ] Bật tắt nhanh Fix Lag, Full Bright theo cả hai thứ tự, thêm ParticleEmitter và kiểm tra khôi phục.
-- [ ] Thử hai người chơi, đổi đội, hồi sinh, thoát và tắt ESP. Kiểm tra không còn Highlight hay BillboardGui.
-- [ ] Đóng khi đang di chuyển và kiểm tra Anchored, AutoRotate, ánh sáng và kết nối.
-
-Bộ test mô phỏng không xác nhận vật lý, giao diện, mạng hay khả năng tương thích với game cụ thể trong Roblox Studio.
+Bản 3.3 đã thử trong Studio với hai loại quái và hai NPC, cả tương tác ẩn có QuestEnemy, chọn trái và rương theo tên, và trả nhiệm vụ. Chưa xác nhận tương thích với hệ thống riêng của Blox Long.
