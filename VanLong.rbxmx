@@ -1,18 +1,22 @@
-<roblox version="4"><External>null</External><External>nil</External><Item class="LocalScript" referent="RBX11"><Properties><string name="Name">VanLong</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- 01_Config.luau
+<roblox version="4"><External>null</External><External>nil</External><Item class="LocalScript" referent="RBX6"><Properties><string name="Name">VanLong</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- 01_Config.luau
 local C={
  Key=Enum.KeyCode.RightShift, Speed={4,80,24}, JumpPower={10,150,65}, JumpHeight={2,35,12},
- Above=6, Stop=3, Rate=36, Interval=.25, Folder="Enemies", Loot={"LootChest","DevilFruit"},
+ Above=15, Side=11, Stop=3, Rate=115, Interval=.25, Folder="Enemies", Loot={"LootChest","DevilFruit"},
  Outline=Color3.fromRGB(255,165,92), Health=Color3.fromRGB(70,235,167),
  Names=true, HP=true, Distance=true, Opposing=false,
  Brightness=2.4, Ambient=Color3.fromRGB(150,150,165), Exposure=.2,
  Decor="VLDecor", Batch=180
 }
-local function attackTarget(target)
- return "Chưa nối đòn đánh • tự đánh"
+
+local function interact(kind,t)
+ local remote=game:GetService("ReplicatedStorage"):FindFirstChild("VLTrainingAction")
+ if not remote or t.Parent~=workspace:FindFirstChild("VLTraining") then return "Chưa kết nối arena" end
+ remote:FireServer(kind,t)
+ if kind=="Hit" then return "Đang đánh • "..math.ceil(t.Humanoid.Health).." HP" end
+ return kind=="Loot" and "Đang nhặt" or "Đang gặp NPC"
 end
-local function collectLoot(item)
- return "Hãy tương tác để nhặt"
-end
+local function attackTarget(t) return interact("Hit",t) end
+local function collectLoot(t) return interact("Loot",t) end
 
 -- 02_Core.luau
 local players=game:GetService("Players")
@@ -183,68 +187,88 @@ local function nearest(mode,current)
  end
  return best
 end
-local target,tween,goal,offset
+
+local target,attachment,drive,turn,offset
 local motion={}
-local function cancel()
- if tween then tween:Cancel() tween:Destroy() tween=nil end
-end
+local modes={"Farm","Loot","Quest"}
 local function release()
- cancel()
+ if attachment then
+  drive:Destroy() turn:Destroy() attachment:Destroy()
+  if body and body.Parent then body.AssemblyLinearVelocity=Vector3.zero end
+ end
  restore(motion)
- target,goal,offset=nil,nil,nil
- clip("Farm",false) clip("Loot",false)
+ target,attachment,drive,turn=nil,nil,nil,nil
+ for _,k in ipairs(modes) do clip(k,false) end
 end
-for _,mode in ipairs({"Farm","Loot"}) do
+for _,mode in ipairs(modes) do
  actions[mode]=function(v)
   if v then
+   if mode=="Quest" then
+    if not workspace:FindFirstChild("VLTraining") then notify("Cần khu thử Studio") return false end
+    selected="Vệ binh"
+   end
    if mode=="Farm" and not selected or mode=="Loot" and not next(chosen) then
     notify("Chọn mục tiêu trước") return false
    end
-   local other=mode=="Farm" and "Loot" or "Farm"
-   if on[other] then set(other,false) end
+   for _,k in ipairs(modes) do if mode~=k and on[k] then set(k,false) end end
   end
   release()
   status[mode].Text=v and "Đang tìm…" or "Đã tắt"
  end
 end
-local function approach(mode,p)
- local pos=p.Position+offset
- local distance=(body.Position-pos).Magnitude
- local facing=CFrame.lookAt(pos,Vector3.new(p.Position.X,pos.Y,p.Position.Z))
- if distance>.4 then
-  if not goal or (goal-pos).Magnitude>.4 or not tween or tween.PlaybackState~=Enum.PlaybackState.Playing then
-   cancel()
-   goal=pos
-   tween=tweens:Create(body,TweenInfo.new(distance/C.Rate,Enum.EasingStyle.Linear),{CFrame=facing})
-   tween:Play()
-  end
-  return "Đang đến "..target.Name
+local function fly(mode,found,kind)
+ target=found
+ if not attachment then
+  clip(mode,true)
+  save(motion,hum,"AutoRotate",false)
+  attachment=make("Attachment",body,{Name="VLGuide"})
+  drive=make("AlignPosition",body,{Name="VLDrive",Mode=Enum.PositionAlignmentMode.OneAttachment,Attachment0=attachment,ApplyAtCenterOfMass=true,MaxForce=body.AssemblyMass*1400,MaxVelocity=C.Rate,Responsiveness=26,Position=body.Position})
+  turn=make("AlignOrientation",body,{Name="VLTurn",Mode=Enum.OrientationAlignmentMode.OneAttachment,Attachment0=attachment,MaxTorque=1e6,Responsiveness=18})
  end
- cancel()
- if mode=="Farm" then return attackTarget(target) end
- return collectLoot(target)
+ local delta=body.Position-anchor(found).Position
+ local flat=Vector3.new(delta.X,0,delta.Z)
+ local dir=flat.Magnitude>.01 and flat.Unit or Vector3.zAxis
+ local height=math.max(C.Above,(found:GetAttribute("Reach") or 0)+5)
+ offset=kind=="Farm" and Vector3.yAxis*height+dir*C.Side or dir*C.Stop+Vector3.yAxis*1.5
+ turn.CFrame=CFrame.lookAt(Vector3.zero,-dir)
+ drive.Position=anchor(found).Position+offset
 end
+bind(run.PreSimulation,function()
+ if not drive or not target or not target.Parent then return end
+ local p=anchor(target)
+ if p then drive.Position=p.Position+offset end
+end)
 local function auto(mode)
  local info=status[mode]
  if not body or not hum or hum.Health<=0 then release() info.Text="Chờ hồi sinh" return end
- local found=nearest(mode,target)
+ local q=me:GetAttribute("VLProgress")
+ local kind=mode
+ if mode=="Quest" then
+  kind=(q==nil or q>=3) and "Quest" or "Farm"
+  selected="Vệ binh"
+ end
+ local found
+ if kind=="Quest" then found=tags:GetTagged("VLQuestNPC")[1] else found=nearest(kind,target) end
  if not found then
   if target then release() end
-  info.Text=mode=="Farm" and "Waiting for enemy to spawn" or "Waiting for loot to spawn"
+  info.Text=kind=="Farm" and "Waiting for enemy to spawn" or kind=="Quest" and "Chờ NPC" or "Waiting for loot to spawn"
   return
  end
- if found~=target then
-  release()
-  target=found
-  clip(mode,true)
-  save(motion,hum,"AutoRotate",false)
-  save(motion,body,"Anchored",true)
-  local delta=body.Position-anchor(target).Position
-  local flat=Vector3.new(delta.X,0,delta.Z)
-  local dir=flat.Magnitude>.01 and flat.Unit or Vector3.new(0,0,1)
-  offset=mode=="Farm" and Vector3.new(0,C.Above,0)+dir*.5 or dir*C.Stop+Vector3.new(0,2,0)
+ if found~=target then fly(mode,found,kind) end
+ local msg="Đang bay"
+ if (drive.Position-body.Position).Magnitude<1 then
+  if kind=="Farm" then msg=attackTarget(found)
+  elseif kind=="Loot" then msg=collectLoot(found)
+  else msg=interact("Quest",found) end
  end
- info.Text=approach(mode,anchor(found))
+ if mode=="Quest" then
+  msg=(q==nil and "Nhận đơn" or q==3 and "Trả đơn" or q.."/3").." • "..(me:GetAttribute("VLCoins") or 0).." xu"
+ elseif mode=="Loot" then
+  msg=msg.." • "..(me:GetAttribute("VLLoot") or 0).." vật phẩm"
+ elseif mode=="Farm" then
+  msg=msg.." • "..(me:GetAttribute("VLKills") or 0).." hạ"
+ end
+ info.Text=msg
 end
 local function sync()
  local model=me.Character
@@ -322,7 +346,7 @@ end
 local view=make("Frame",root,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1})
 local panel=widget("Frame",view,0,0,400,352,bg)
 local scale=make("UIScale",panel,{Scale=1})
-local title=widget("TextLabel",panel,12,5,265,42,nil,"VANLONG    /    UTILITIES     2.0")
+local title=widget("TextLabel",panel,12,5,265,42,nil,"VANLONG    /    UTILITIES     3.0")
 title.TextColor3=mint title.Active=true
 local function place(x,y)
  local size=view.AbsoluteSize
@@ -464,12 +488,12 @@ local function rebuild()
 end
 bind(search:GetPropertyChangedSignal("Text"),rebuild)
 for i,mode in ipairs({"Farm","Loot"}) do
- local y=(i-1)*106
+ local y=(i-1)*74
  switch(2,mode,"Auto "..mode,0,y,149)
  choices[mode]=button(pages[2],157,y,219,43,"",function()
   modeNow=mode search.Text="" rebuild() popup.Visible=true
  end)
- status[mode]=widget("TextLabel",pages[2],0,y+46,376,40,nil,"Đã tắt")
+ status[mode]=widget("TextLabel",pages[2],0,y+43,376,28,nil,"Đã tắt")
  status[mode].TextColor3=muted
 end
 table.insert(updates,function()
@@ -479,6 +503,8 @@ table.insert(updates,function()
  table.sort(names)
  choices.Loot.Text=next(chosen) and table.concat(names,", ") or "Chọn vật phẩm  +"
 end)
+switch(2,"Quest","Auto Quest",0,153,165)
+status.Quest=widget("TextLabel",pages[2],172,153,204,43,nil,"Đã tắt")
 page(1) refresh()
 
 -- 08_Runtime.luau
@@ -507,7 +533,7 @@ local function tickMenu(dt)
  elapsed=0
  if untilTime>0 and time()>untilTime then note.Text="" untilTime=0 end
  sync() checkSpeed()
- if on.Farm then auto("Farm") elseif on.Loot then auto("Loot") end
+ if on.Farm then auto("Farm") elseif on.Quest then auto("Quest") elseif on.Loot then auto("Loot") end
  if on.ESP then updatePlayers() end
 end
 bind(run.Heartbeat,function(dt)

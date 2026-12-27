@@ -23,7 +23,7 @@ local function tickMenu(dt)
  elapsed=0
  if untilTime>0 and time()>untilTime then note.Text="" untilTime=0 end
  sync() checkSpeed()
- if on.Farm then auto("Farm") elseif on.Loot then auto("Loot") end
+ if on.Farm then auto("Farm") elseif on.Quest then auto("Quest") elseif on.Loot then auto("Loot") end
  if on.ESP then updatePlayers() end
 end
 bind(run.Heartbeat,function(dt)

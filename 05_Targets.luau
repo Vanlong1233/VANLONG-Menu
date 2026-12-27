@@ -35,68 +35,88 @@ local function nearest(mode,current)
  end
  return best
 end
-local target,tween,goal,offset
+
+local target,attachment,drive,turn,offset
 local motion={}
-local function cancel()
- if tween then tween:Cancel() tween:Destroy() tween=nil end
-end
+local modes={"Farm","Loot","Quest"}
 local function release()
- cancel()
+ if attachment then
+  drive:Destroy() turn:Destroy() attachment:Destroy()
+  if body and body.Parent then body.AssemblyLinearVelocity=Vector3.zero end
+ end
  restore(motion)
- target,goal,offset=nil,nil,nil
- clip("Farm",false) clip("Loot",false)
+ target,attachment,drive,turn=nil,nil,nil,nil
+ for _,k in ipairs(modes) do clip(k,false) end
 end
-for _,mode in ipairs({"Farm","Loot"}) do
+for _,mode in ipairs(modes) do
  actions[mode]=function(v)
   if v then
+   if mode=="Quest" then
+    if not workspace:FindFirstChild("VLTraining") then notify("Cần khu thử Studio") return false end
+    selected="Vệ binh"
+   end
    if mode=="Farm" and not selected or mode=="Loot" and not next(chosen) then
     notify("Chọn mục tiêu trước") return false
    end
-   local other=mode=="Farm" and "Loot" or "Farm"
-   if on[other] then set(other,false) end
+   for _,k in ipairs(modes) do if mode~=k and on[k] then set(k,false) end end
   end
   release()
   status[mode].Text=v and "Đang tìm…" or "Đã tắt"
  end
 end
-local function approach(mode,p)
- local pos=p.Position+offset
- local distance=(body.Position-pos).Magnitude
- local facing=CFrame.lookAt(pos,Vector3.new(p.Position.X,pos.Y,p.Position.Z))
- if distance>.4 then
-  if not goal or (goal-pos).Magnitude>.4 or not tween or tween.PlaybackState~=Enum.PlaybackState.Playing then
-   cancel()
-   goal=pos
-   tween=tweens:Create(body,TweenInfo.new(distance/C.Rate,Enum.EasingStyle.Linear),{CFrame=facing})
-   tween:Play()
-  end
-  return "Đang đến "..target.Name
+local function fly(mode,found,kind)
+ target=found
+ if not attachment then
+  clip(mode,true)
+  save(motion,hum,"AutoRotate",false)
+  attachment=make("Attachment",body,{Name="VLGuide"})
+  drive=make("AlignPosition",body,{Name="VLDrive",Mode=Enum.PositionAlignmentMode.OneAttachment,Attachment0=attachment,ApplyAtCenterOfMass=true,MaxForce=body.AssemblyMass*1400,MaxVelocity=C.Rate,Responsiveness=26,Position=body.Position})
+  turn=make("AlignOrientation",body,{Name="VLTurn",Mode=Enum.OrientationAlignmentMode.OneAttachment,Attachment0=attachment,MaxTorque=1e6,Responsiveness=18})
  end
- cancel()
- if mode=="Farm" then return attackTarget(target) end
- return collectLoot(target)
+ local delta=body.Position-anchor(found).Position
+ local flat=Vector3.new(delta.X,0,delta.Z)
+ local dir=flat.Magnitude>.01 and flat.Unit or Vector3.zAxis
+ local height=math.max(C.Above,(found:GetAttribute("Reach") or 0)+5)
+ offset=kind=="Farm" and Vector3.yAxis*height+dir*C.Side or dir*C.Stop+Vector3.yAxis*1.5
+ turn.CFrame=CFrame.lookAt(Vector3.zero,-dir)
+ drive.Position=anchor(found).Position+offset
 end
+bind(run.PreSimulation,function()
+ if not drive or not target or not target.Parent then return end
+ local p=anchor(target)
+ if p then drive.Position=p.Position+offset end
+end)
 local function auto(mode)
  local info=status[mode]
  if not body or not hum or hum.Health<=0 then release() info.Text="Chờ hồi sinh" return end
- local found=nearest(mode,target)
+ local q=me:GetAttribute("VLProgress")
+ local kind=mode
+ if mode=="Quest" then
+  kind=(q==nil or q>=3) and "Quest" or "Farm"
+  selected="Vệ binh"
+ end
+ local found
+ if kind=="Quest" then found=tags:GetTagged("VLQuestNPC")[1] else found=nearest(kind,target) end
  if not found then
   if target then release() end
-  info.Text=mode=="Farm" and "Waiting for enemy to spawn" or "Waiting for loot to spawn"
+  info.Text=kind=="Farm" and "Waiting for enemy to spawn" or kind=="Quest" and "Chờ NPC" or "Waiting for loot to spawn"
   return
  end
- if found~=target then
-  release()
-  target=found
-  clip(mode,true)
-  save(motion,hum,"AutoRotate",false)
-  save(motion,body,"Anchored",true)
-  local delta=body.Position-anchor(target).Position
-  local flat=Vector3.new(delta.X,0,delta.Z)
-  local dir=flat.Magnitude>.01 and flat.Unit or Vector3.new(0,0,1)
-  offset=mode=="Farm" and Vector3.new(0,C.Above,0)+dir*.5 or dir*C.Stop+Vector3.new(0,2,0)
+ if found~=target then fly(mode,found,kind) end
+ local msg="Đang bay"
+ if (drive.Position-body.Position).Magnitude<1 then
+  if kind=="Farm" then msg=attackTarget(found)
+  elseif kind=="Loot" then msg=collectLoot(found)
+  else msg=interact("Quest",found) end
  end
- info.Text=approach(mode,anchor(found))
+ if mode=="Quest" then
+  msg=(q==nil and "Nhận đơn" or q==3 and "Trả đơn" or q.."/3").." • "..(me:GetAttribute("VLCoins") or 0).." xu"
+ elseif mode=="Loot" then
+  msg=msg.." • "..(me:GetAttribute("VLLoot") or 0).." vật phẩm"
+ elseif mode=="Farm" then
+  msg=msg.." • "..(me:GetAttribute("VLKills") or 0).." hạ"
+ end
+ info.Text=msg
 end
 local function sync()
  local model=me.Character

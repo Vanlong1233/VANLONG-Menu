@@ -22,7 +22,7 @@ end
 local view=make("Frame",root,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1})
 local panel=widget("Frame",view,0,0,400,352,bg)
 local scale=make("UIScale",panel,{Scale=1})
-local title=widget("TextLabel",panel,12,5,265,42,nil,"VANLONG    /    UTILITIES     2.0")
+local title=widget("TextLabel",panel,12,5,265,42,nil,"VANLONG    /    UTILITIES     3.0")
 title.TextColor3=mint title.Active=true
 local function place(x,y)
  local size=view.AbsoluteSize
@@ -164,12 +164,12 @@ local function rebuild()
 end
 bind(search:GetPropertyChangedSignal("Text"),rebuild)
 for i,mode in ipairs({"Farm","Loot"}) do
- local y=(i-1)*106
+ local y=(i-1)*74
  switch(2,mode,"Auto "..mode,0,y,149)
  choices[mode]=button(pages[2],157,y,219,43,"",function()
   modeNow=mode search.Text="" rebuild() popup.Visible=true
  end)
- status[mode]=widget("TextLabel",pages[2],0,y+46,376,40,nil,"Đã tắt")
+ status[mode]=widget("TextLabel",pages[2],0,y+43,376,28,nil,"Đã tắt")
  status[mode].TextColor3=muted
 end
 table.insert(updates,function()
@@ -179,4 +179,6 @@ table.insert(updates,function()
  table.sort(names)
  choices.Loot.Text=next(chosen) and table.concat(names,", ") or "Chọn vật phẩm  +"
 end)
+switch(2,"Quest","Auto Quest",0,153,165)
+status.Quest=widget("TextLabel",pages[2],172,153,204,43,nil,"Đã tắt")
 page(1) refresh()
